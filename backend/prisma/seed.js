@@ -1,49 +1,61 @@
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { CATEGORIAS_PADRAO } from '../src/constants/categoriasPadrao.js';
 
 const prisma = new PrismaClient();
 
-const categoriasIniciais = [
-  // Categorias de Despesas
-  { nome: 'Alimentação', tipo: 'DESPESA', cor: '#E53E3E' },
-  { nome: 'Moradia', tipo: 'DESPESA', cor: '#DD6B20' },
-  { nome: 'Transporte', tipo: 'DESPESA', cor: '#D69E2E' },
-  { nome: 'Saúde', tipo: 'DESPESA', cor: '#319795' },
-  { nome: 'Lazer', tipo: 'DESPESA', cor: '#805AD5' },
-  { nome: 'Educação', tipo: 'DESPESA', cor: '#3182CE' },
-  { nome: 'Compras', tipo: 'DESPESA', cor: '#D53F8C' },
-  { nome: 'Outras Despesas', tipo: 'DESPESA', cor: '#718096' },
-
-  // Categorias de Receitas
-  { nome: 'Salário', tipo: 'RECEITA', cor: '#38A169' },
-  { nome: 'Rendimentos', tipo: 'RECEITA', cor: '#48BB78' },
-  { nome: 'Serviços / Freelance', tipo: 'RECEITA', cor: '#2B6CB0' },
-  { nome: 'Outras Receitas', tipo: 'RECEITA', cor: '#4A5568' },
-];
+const USUARIO_DEMO = {
+  nome: 'Usuário Demo',
+  email: 'demo@meufinanceiro.com',
+  senhaPlana: 'demo1234',
+};
 
 async function main() {
-  console.log('🌱 Iniciando o seed de categorias...');
+  console.log('🌱 Iniciando o seed de usuário demo e categorias...');
 
-  for (const categoria of categoriasIniciais) {
+  const senhaHash = await bcrypt.hash(USUARIO_DEMO.senhaPlana, 10);
+
+  const usuarioDemo = await prisma.usuario.upsert({
+    where: { email: USUARIO_DEMO.email },
+    update: {},
+    create: {
+      nome: USUARIO_DEMO.nome,
+      email: USUARIO_DEMO.email,
+      senhaHash,
+    },
+  });
+
+  console.log(`👤 Usuário demo pronto: ${usuarioDemo.email} (ID ${usuarioDemo.id})`);
+
+  for (const categoria of CATEGORIAS_PADRAO) {
     const existe = await prisma.categoria.findFirst({
-      where: { nome: categoria.nome, tipo: categoria.tipo },
+      where: {
+        nome: categoria.nome,
+        tipo: categoria.tipo,
+        usuarioId: usuarioDemo.id,
+      },
     });
 
     if (!existe) {
       await prisma.categoria.create({
-        data: categoria,
+        data: {
+          ...categoria,
+          usuarioId: usuarioDemo.id,
+        },
       });
       console.log(`  + Categoria criada: [${categoria.tipo}] ${categoria.nome}`);
     } else {
-      console.log(`  ~ Categoria ja existe: [${categoria.tipo}] ${categoria.nome}`);
+      console.log(`  ~ Categoria já existe: [${categoria.tipo}] ${categoria.nome}`);
     }
   }
 
   console.log('✅ Seed finalizado com sucesso!');
+  console.log(`🔑 Credenciais demo -> E-mail: ${USUARIO_DEMO.email} | Senha: ${USUARIO_DEMO.senhaPlana}`);
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Erro durante a execucao do seed:', e);
+    console.error('❌ Erro durante a execução do seed:', e);
     process.exit(1);
   })
   .finally(async () => {

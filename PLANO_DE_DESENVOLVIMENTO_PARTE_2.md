@@ -96,11 +96,13 @@
 * **Segurança Adicional:** `express-rate-limit` no login, validação de e-mail único (`@unique`) e segredos (`JWT_SECRET`, `FRONTEND_URL`) via `.env`.
 
 **Escopo Dividido em Partes Concretas:**
-* **Parte 9.1 — Modelagem de Usuário e Migração:**
-  - Criar `model Usuario` (`id`, `nome`, `email` único, `senhaHash`, `criadoEm`) em `backend/prisma/schema.prisma`.
-  - Adicionar `usuarioId` (FK) em `Categoria` e `Movimentacao` (caso já existam dados locais de teste, executar `npx prisma migrate reset` ou migração limpa + atualizar `seed.js` com um usuário demo).
-  - Atualizar `backend/.env.example` e `backend/.env` com `JWT_SECRET` e `FRONTEND_URL=http://localhost:5173`.
-  - *Commit sugerido:* `feat: modelar tabela de usuarios e relacionamentos no prisma`
+* **✅ Parte 9.1 — Modelagem de Usuário e Migração (CONCLUÍDA):**
+  - Instalação das dependências de segurança no backend (`bcryptjs`, `jsonwebtoken`, `cookie-parser`, `express-rate-limit`).
+  - Criação do `model Usuario` (`id`, `nome`, `email` único, `senhaHash`, `criadoEm`) e adição da FK `usuarioId` (`onDelete: Cascade`) com índices em `Categoria` e `Movimentacao` no `backend/prisma/schema.prisma`.
+  - Migração `20261207185309_add_usuarios_relacionamentos` gerada e aplicada no PostgreSQL com regeneração do Prisma Client.
+  - Extração da lista de 12 categorias base para `backend/src/constants/categoriasPadrao.js` e atualização do `seed.js` criando o usuário demo (`demo@meufinanceiro.com` / `demo1234`, senha com hash `bcryptjs`) vinculado às categorias padrão.
+  - Atualização de `backend/.env.example` e `backend/.env` com `JWT_SECRET` e `FRONTEND_URL=http://localhost:5173`.
+  - *Commit:* `feat: modelar tabela de usuarios e relacionamentos no prisma`
 * **Parte 9.2 — API de Autenticação (Cadastro, Login, Logout, Me):**
   - Configurar `cookie-parser` e CORS com `credentials: true` e `origin: process.env.FRONTEND_URL || 'http://localhost:5173'` em `backend/src/server.js`.
   - Criar `backend/src/middlewares/authMiddleware.js` lendo `req.cookies.token`, validando o JWT e injetando `req.usuarioId`.

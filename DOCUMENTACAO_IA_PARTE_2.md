@@ -271,3 +271,44 @@ Perfeito, agora informe da documentação oq o Guilherme deve fazer na parte 9 (
 
 
 
+
+---
+
+## 10. Etapa 9 - Parte 9.1: Modelagem de Usuário, Relacionamentos e Migração no Prisma
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 9 - Parte 9.1 (Executada por Guilherme Buratto)
+
+### 10.1. Problema / Requisito Trabalhado
+Evoluir a modelagem relacional do banco de dados PostgreSQL para suportar múltiplas contas independentes (multi-usuário), criando a entidade `Usuario` com senha criptografada (`senhaHash`) e e-mail único (`@unique`), e vinculando obrigatoriamente todas as categorias e movimentações a um `usuarioId` via chaves estrangeiras.
+
+### 10.2. Texto Exato dos Prompts Utilizados
+```text
+oioi, tudo bem? agora temos a segunda parte do trabalho pra fazer e o jeferson já fez o escopo, você pode, por favor, ver os arquivos que subiram pro github hoje e ver o que precisa ser feito? antes de começarmos qualquer coisa.
+```
+
+```text
+sim!
+```
+*(Inspeção inicial dos commits da Parte 2 enviados por Jeferson e autorização para sincronizar o repositório e iniciar a Parte 9.1)*
+
+### 10.3. Refinamentos e Ações Executadas
+1. **Sincronização e Dependências de Segurança:**
+   - Sincronização da branch `main` via `git pull origin main` (commit `c110654`).
+   - Instalação no backend dos pacotes `bcryptjs`, `jsonwebtoken`, `cookie-parser` e `express-rate-limit`.
+2. **Modelagem Relacional em `backend/prisma/schema.prisma`:**
+   - Adição do `model Usuario` (`id`, `nome`, `email @unique`, `senhaHash @map("senha_hash")`, `criadoEm @map("criado_em")`) mapeado para a tabela `usuarios`.
+   - Adição da coluna obrigatória `usuarioId` (`@map("usuario_id")`) com chave estrangeira (`onDelete: Cascade`) em `Categoria` e `Movimentacao`, preservando `onDelete: Restrict` entre `Movimentacao` e `Categoria` (Requisito 3.4).
+   - Criação de índices (`@@index([usuarioId])` e `@@index([categoriaId])`) para acelerar futuras consultas isoladas por usuário.
+3. **Extração de Categorias Padrão e Atualização do `seed.js`:**
+   - Criação do módulo compartilhado `backend/src/constants/categoriasPadrao.js` contendo as 12 categorias iniciais, permitindo reutilização direta no `seed.js` e, na Parte 9.2, no cadastro de novos usuários.
+   - Atualização de `backend/prisma/seed.js` com criação idempotente (`upsert`) do usuário demo (`demo@meufinanceiro.com` / `demo1234`, senha armazenada exclusivamente em hash `bcryptjs` com custo 10) e vinculação das 12 categorias padrão.
+4. **Variáveis de Ambiente e Migração:**
+   - Inclusão de `JWT_SECRET` e `FRONTEND_URL="http://localhost:5173"` em `backend/.env.example` e `backend/.env` (protegido pelo `.gitignore`).
+   - Limpeza controlada dos registros de teste antigos (`TRUNCATE TABLE movimentacoes, categorias RESTART IDENTITY CASCADE;`) para aplicação limpa da migração `20261207185309_add_usuarios_relacionamentos` via `npx prisma migrate dev`.
+   - Execução e validação do `npm run seed` confirmando criação do usuário demo com hash `$2b$10$...` e 12 categorias vinculadas no PostgreSQL.
+
+### 10.4. Decisões de Engenharia
+* **Chaves Estrangeiras com `onDelete: Cascade` para Usuário e `Restrict` para Categoria:** Se uma conta de usuário for removida, seus dados financeiros são eliminados em cascata sem deixar registros órfãos; ao mesmo tempo, mantém-se a proteção que impede excluir categorias com movimentações vinculadas.
+* **Reutilização de `CATEGORIAS_PADRAO` em Módulo Dedicado:** Evita duplicação da lista de 12 categorias entre o script de seed e o futuro endpoint `POST /api/auth/cadastro` (Parte 9.2).
+* **Índices em `usuario_id`:** Como todas as queries da aplicação passarão a filtrar por `usuarioId`, indexar essa coluna garante boa performance desde o início no PostgreSQL.

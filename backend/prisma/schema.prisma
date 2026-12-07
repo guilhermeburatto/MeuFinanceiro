@@ -12,14 +12,29 @@ enum TipoMovimentacao {
   DESPESA
 }
 
+model Usuario {
+  id            Int            @id @default(autoincrement())
+  nome          String         @db.VarChar(120)
+  email         String         @unique @db.VarChar(150)
+  senhaHash     String         @map("senha_hash") @db.VarChar(255)
+  criadoEm      DateTime       @default(now()) @map("criado_em")
+  categorias    Categoria[]
+  movimentacoes Movimentacao[]
+
+  @@map("usuarios")
+}
+
 model Categoria {
   id            Int              @id @default(autoincrement())
   nome          String           @db.VarChar(100)
   tipo          TipoMovimentacao
   cor           String?          @db.VarChar(7)
+  usuarioId     Int              @map("usuario_id")
+  usuario       Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   criadoEm      DateTime         @default(now()) @map("criado_em")
   movimentacoes Movimentacao[]
 
+  @@index([usuarioId])
   @@map("categorias")
 }
 
@@ -31,7 +46,11 @@ model Movimentacao {
   tipo        TipoMovimentacao
   categoriaId Int              @map("categoria_id")
   categoria   Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  usuarioId   Int              @map("usuario_id")
+  usuario     Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   criadoEm    DateTime         @default(now()) @map("criado_em")
 
+  @@index([usuarioId])
+  @@index([categoriaId])
   @@map("movimentacoes")
 }
