@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import categoriaRoutes from './routes/categoriaRoutes.js';
 import movimentacaoRoutes from './routes/movimentacaoRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
+import cartaoRoutes from './routes/cartaoRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -36,6 +37,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/categorias', categoriaRoutes);
 app.use('/api/movimentacoes', movimentacaoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/cartoes', cartaoRoutes);
 
 // Inicialização do servidor
 app.listen(PORT, () => {
@@ -46,4 +48,5 @@ app.listen(PORT, () => {
   console.log(`Endpoint de categorias: http://localhost:${PORT}/api/categorias`);
   console.log(`Endpoint de movimentações: http://localhost:${PORT}/api/movimentacoes`);
   console.log(`Endpoint de dashboard: http://localhost:${PORT}/api/dashboard/resumo`);
+  console.log(`Endpoint de cartões: http://localhost:${PORT}/api/cartoes`);
 });

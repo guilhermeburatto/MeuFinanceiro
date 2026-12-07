@@ -462,3 +462,36 @@ pronto, fechei
 ### 14.4. Decisões de Engenharia
 * **Separação entre Compras/Parcelas no Cartão e `Movimentacao` da Conta:** Compras parceladas não entram imediatamente no saldo bancário; o impacto no saldo ocorre apenas quando o usuário paga a fatura mensal, gerando uma `Movimentacao` vinculada via `FaturaCartao.movimentacaoId`.
 * **Cálculo Realista de Limite via Parcelas em Aberto:** Modelar `ParcelaCartao` com a flag `paga` permite calcular o limite usado somando exatamente todas as parcelas ainda não pagas (`paga: false`), liberando o limite proporcionalmente a cada fatura quitada.
+
+---
+
+## 15. Etapa 10 - Parte 10.2: API REST de Cartões de Crédito, Parcelamento e Faturas
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 10 - Parte 10.2 (Executada por Guilherme Buratto)
+
+### 15.1. Problema / Requisito Trabalhado
+Construir a API RESTful completa e multi-usuário para gestão de cartões de crédito, lançamento de compras à vista e parceladas com cálculo correto do ciclo de fechamento/faturas e divisão exata de centavos, bem como consulta, pagamento (integrado à conta corrente) e estorno de faturas mensais.
+
+### 15.2. Texto Exato dos Prompts Utilizados
+```text
+podemos sim
+```
+*(Autorização do estudante para avançar para a Parte 10.2)*
+
+### 15.3. Refinamentos e Ações Executadas
+1. **Controller e Rotas de Cartões (`backend/src/controllers/cartaoController.js` e `backend/src/routes/cartaoRoutes.js`):**
+   - Proteção global do roteador com `router.use(authMiddleware)` e filtro obrigatório por `usuarioId: req.usuarioId` em todas as queries.
+   - **CRUD de Cartões:** `GET`, `POST`, `PUT`, `DELETE /api/cartoes`, retornando `limite`, `limiteUsado`, `limiteDisponivel` e `percentualUso` via `prisma.parcelaCartao.aggregate` (`paga: false`), e bloqueando exclusão (`400`) se houver parcelas em aberto.
+   - **Compras à Vista e Parceladas:** `GET /api/cartoes/:id/compras`, `POST /api/cartoes/:id/compras` e `DELETE /api/cartoes/compras/:compraId`, validando limite disponível, categoria do tipo `DESPESA` pertencente ao usuário, ciclo de fechamento (`diaCompra >= diaFechamento` → entra no mês seguinte; `< diaFechamento` → mês atual) e divisão exata em centavos inteiros (ex: `R$ 100,00 / 3` → `33,34 + 33,33 + 33,33`).
+   - **Faturas Mensais:** `GET /api/cartoes/:id/fatura?mes=&ano=`, `POST /api/cartoes/:id/fatura/pagar` e `POST /api/cartoes/:id/fatura/estornar`, executando em `prisma.$transaction` a criação/remoção da `Movimentacao` na conta corrente, a marcação das parcelas e a liberação/restauração do limite.
+2. **Registro em `server.js` e Trava Referencial em `categoriaController.js`:**
+   - Montagem de `app.use('/api/cartoes', cartaoRoutes)`.
+   - Atualização de `categoriaController.excluir` para contabilizar tanto `movimentacoes` quanto `compras_cartao`, retornando `HTTP 400` informativo caso a categoria possua compras vinculadas.
+3. **Validação Automatizada (10 Blocos de Teste):**
+   - Comprovados: bloqueio `401` sem cookie, regra de fechamento (antes e depois do dia de corte), centavos exatos, preservação do saldo em conta antes do pagamento, bloqueio de limite insuficiente (`400`), pagamento e estorno de fatura refletindo no Dashboard e no limite, trava de categoria (`400`) e 4 vetores IDOR bloqueados com `404`.
+
+### 15.4. Decisões de Engenharia
+* **Cálculo de Parcelas em Centavos Inteiros (`Math.round(valor * 100)`):** Evita diferenças de centavos causadas por dízimas em ponto flutuante (ex: `100 / 3 = 33.3333...`), alocando o resto da divisão na 1ª parcela para que a soma das parcelas corresponda exatamente ao valor total da compra.
+* **Parse Seguro de Data (`YYYY-MM-DD` em UTC):** Extrair `ano`, `mes` e `dia` diretamente da string ISO evita que fusos horários negativos (UTC-3) desloquem o dia da compra para o dia anterior e alterem incorretamente o mês da fatura perto do dia de fechamento.
+* **Suporte a Estorno de Fatura (`/fatura/estornar`):** Permite desfazer um pagamento acidental de forma atômica, removendo a movimentação correspondente e reabrindo as parcelas sem exigir edição manual no banco.

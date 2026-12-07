@@ -136,9 +136,15 @@
   - Migração `20261207192609_add_cartoes_credito_parcelas_faturas` aplicada no PostgreSQL e Prisma Client regenerado.
   - Atualização do `backend/prisma/seed.js` provisionando um `Cartão Demo` (limite R$ 3.000,00, fechamento dia 5, vencimento dia 12) para o usuário demo.
   - *Commit:* `feat: modelar cartoes de credito e compras parceladas no prisma`
-* **Parte 10.2 — API de Cartões, Parcelamento e Faturas:**
-  - Endpoints para CRUD de cartões, lançamento de compra à vista/parcelada (calculando o mês da fatura pelo dia de fechamento) e consulta/pagamento de fatura.
-  - *Commit sugerido:* `feat: implementar api rest de cartoes de credito e faturas`
+* **✅ Parte 10.2 — API de Cartões, Parcelamento e Faturas (CONCLUÍDA):**
+  - Criação de `backend/src/controllers/cartaoController.js` e `backend/src/routes/cartaoRoutes.js` protegidos por `authMiddleware` e registrados em `/api/cartoes` no `server.js`.
+  - Endpoints implementados com isolamento total por `usuarioId`:
+    - CRUD de cartões (`GET`, `POST`, `PUT`, `DELETE /api/cartoes`) com cálculo em tempo real de `limiteUsado`, `limiteDisponivel`, `percentualUso` e bloqueio de exclusão se houver parcelas em aberto.
+    - Compras à vista e parceladas (`GET`/`POST /api/cartoes/:id/compras`, `DELETE /api/cartoes/compras/:compraId`) com alocação automática pelo `diaFechamento`, divisão exata em centavos inteiros (sem erro de arredondamento) e validação de limite disponível e categoria `DESPESA`.
+    - Faturas mensais (`GET /api/cartoes/:id/fatura?mes=&ano=`, `POST /api/cartoes/:id/fatura/pagar`, `POST /api/cartoes/:id/fatura/estornar`) gerando/estornando a `Movimentacao` na conta corrente e liberando o limite de forma atômica via `prisma.$transaction`.
+  - Atualização da trava referencial em `categoriaController.js` impedindo exclusão de categorias vinculadas a compras no cartão (`HTTP 400`).
+  - Bateria automatizada de 10 blocos de testes validada (fechamento, centavos, limite, saldo, pagamento/estorno, trava referencial e IDOR).
+  - *Commit:* `feat: implementar api rest de cartoes de credito e faturas`
 * **Parte 10.3 — Interface de Cartões e Faturas no Frontend:**
   - Nova aba **Cartões** exibindo limite total/usado/disponível, fatura do mês, histórico de compras parceladas e modal de lançamento no cartão.
   - *Commit sugerido:* `feat: implementar aba e modais de controle de cartao de credito`

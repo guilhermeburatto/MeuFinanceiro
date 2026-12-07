@@ -167,14 +167,22 @@ export const excluir = async (req, res) => {
       return res.status(404).json({ erro: 'Categoria não encontrada.' });
     }
 
-    // Regra de integridade: checar se existem movimentações associadas a esta categoria
-    const totalMovimentacoes = await prisma.movimentacao.count({
-      where: { categoriaId: id, usuarioId: req.usuarioId }
-    });
+    // Regra de integridade: checar se existem movimentações ou compras no cartão associadas a esta categoria
+    const [totalMovimentacoes, totalComprasCartao] = await Promise.all([
+      prisma.movimentacao.count({
+        where: { categoriaId: id, usuarioId: req.usuarioId }
+      }),
+      prisma.compraCartao.count({
+        where: { categoriaId: id, usuarioId: req.usuarioId }
+      })
+    ]);
 
-    if (totalMovimentacoes > 0) {
+    if (totalMovimentacoes > 0 || totalComprasCartao > 0) {
+      const partes = [];
+      if (totalMovimentacoes > 0) partes.push(`${totalMovimentacoes} movimentação(ões)`);
+      if (totalComprasCartao > 0) partes.push(`${totalComprasCartao} compra(s) no cartão`);
       return res.status(400).json({
-        erro: `Não é possível excluir esta categoria porque existem ${totalMovimentacoes} movimentação(ões) vinculada(s) a ela.`
+        erro: `Não é possível excluir esta categoria porque existem ${partes.join(' e ')} vinculada(s) a ela.`
       });
     }
 
