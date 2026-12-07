@@ -61,9 +61,13 @@
   - Conversão de cores fixas restantes (hovers, bordas de alertas, backdrop de modais, scrollbars, card offline em `App.jsx` e tooltip do Recharts em `DashboardPage.jsx`) para variáveis CSS.
   - Build validado via `npm.cmd run build` sem erros.
   - *Commit:* `feat: definir variaveis css para suporte ao modo escuro`
-* **Parte 8.2 — Alternador de Tema e Persistência:**
-  - Criar `ThemeContext` com botão de alternância (Sol/Lua) no cabeçalho, salvando a preferência no `localStorage` e respeitando `prefers-color-scheme`.
-  - *Commit sugerido:* `feat: implementar alternancia e persistencia do modo escuro`
+* **✅ Parte 8.2 — Alternador de Tema e Persistência (CONCLUÍDA):**
+  - Criação do `ThemeContext.jsx` em `frontend/src/contexts/` com persistência no `localStorage` (`meufinanceiro-theme`) e fallback para `prefers-color-scheme`.
+  - Integração do `ThemeProvider` em `frontend/src/main.jsx`.
+  - Adição do botão de alternância (`Modo Escuro` / `Modo Claro`) no `Header.jsx`, posicionado ao lado da marca conforme alinhado com o grupo.
+  - Estilização `.header-left` e `.theme-toggle-btn` em `index.css` com suporte responsivo mobile.
+  - Build validado via `npm.cmd run build` sem erros.
+  - *Commit:* `feat: implementar alternancia e persistencia do modo escuro`
 
 ---
 

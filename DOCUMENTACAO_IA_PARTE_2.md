@@ -212,6 +212,37 @@ Certo, iremos para a parte 8.1 agora.
 ### 7.4. Decisões de Engenharia
 * **`color-scheme: dark` no Seletor de Tema:** Permite que inputs nativos (`type="date"`, `<select>`) adaptem automaticamente seus popups e ícones ao modo escuro sem hacks complexos.
 
+---
+
+## 8. Etapa 8 - Parte 8.2: Alternador de Tema e Persistência (Modo Escuro)
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 8 - Parte 8.2 (Executada por Jeferson / Jeff)
+
+### 8.1. Problema / Requisito Trabalhado
+Conectar os tokens de tema escuro definidos na Parte 8.1 a um controle visual acessível no cabeçalho da aplicação, permitindo ao usuário alternar entre Modo Claro e Modo Escuro com persistência automática entre sessões.
+
+### 8.2. Texto Exato dos Prompts Utilizados
+```text
+Acredito que esse botão pode ocupar o seguinte espaço no site, dito isso, vamos para a parte 8.2
+```
+*(Imagem anexada indicando a área do cabeçalho logo à direita da marca MeuFinanceiro)*
+
+### 8.3. Refinamentos e Ações Executadas
+1. **Criação de `frontend/src/contexts/ThemeContext.jsx`:**
+   - Leitura inicial de `localStorage` (`meufinanceiro-theme`) com fallback automático para `window.matchMedia('(prefers-color-scheme: dark)')`.
+   - Aplicação do atributo `data-theme` em `document.documentElement` e gravação contínua no `localStorage`.
+2. **Integração em `frontend/src/main.jsx` e `Header.jsx`:**
+   - Envolvimento da aplicação com `<ThemeProvider>`.
+   - Inclusão de `.header-left` agrupando a marca e o botão `.theme-toggle-btn` com ícones `Sun` / `Moon` da `lucide-react`.
+3. **Estilização Responsiva (`frontend/src/index.css`):**
+   - Estilos para `.header-left` e `.theme-toggle-btn` com transição suave e alinhamento ajustado no mobile (`max-width: 640px`).
+4. **Validação de Build:** `npm.cmd run build` executado com sucesso (2.440 módulos transformados em 611ms, 0 erros).
+
+### 8.4. Decisões de Engenharia
+* **Posicionamento no Cabeçalho Esquerdo (`.header-left`):** Atende à preferência visual definida pelo usuário, mantendo o botão sempre acessível sem competir com o badge de status do backend nem com as abas de navegação.
+
+
 
 
 
