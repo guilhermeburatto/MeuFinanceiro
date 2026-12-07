@@ -155,11 +155,14 @@
 
 ---
 
-### 🔹 Etapa 11: Evolução Analítica e Polimento Final
+### 🔄 Etapa 11: Evolução Analítica e Polimento Final (EM ANDAMENTO - GUILHERME BURATTO)
 * **Objetivo:** Enriquecer a tomada de decisão financeira e garantir qualidade de entrega.
-* **Parte 11.1 — Gráfico de Evolução Mensal (Receitas × Despesas):**
-  - Endpoint e gráfico de barras/linhas (Recharts) comparando os últimos 6 meses no Dashboard.
-  - *Commit sugerido:* `feat: adicionar grafico de evolucao mensal no dashboard`
+* **✅ Parte 11.1 — Gráfico de Evolução Mensal (Receitas × Despesas) (CONCLUÍDA):**
+  - Criação do endpoint protegido `GET /api/dashboard/evolucao` (`dashboardController.js` e `dashboardRoutes.js`) retornando série cronológica contínua dos últimos `N` meses (padrão 6 meses) isolada por `usuarioId`, com totais mensais de receitas, despesas e saldo.
+  - Integração via `dashboardService.obterEvolucao` em `api.js` e carregamento automático em `App.jsx`.
+  - Renderização do gráfico comparativo de barras agrupadas (`BarChart` do Recharts) no `DashboardPage.jsx` com cores semânticas (`--success` e `--danger`), tooltip em BRL, adaptação automática ao Modo Escuro e layout responsivo mobile.
+  - Endpoint testado via script automatizado e build do Vite validado (`551ms`, 0 erros).
+  - *Commit:* `feat: adicionar grafico de evolucao mensal no dashboard`
 * **Parte 11.2 — Metas por Categoria e Exportação CSV:**
   - Definição de teto mensal por categoria com barra de progresso e botão de exportar extrato filtrado em CSV.
   - *Commit sugerido:* `feat: implementar metas de gastos por categoria e exportacao csv`

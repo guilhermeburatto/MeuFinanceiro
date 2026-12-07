@@ -130,3 +130,111 @@ export const obterResumo = async (req, res) => {
     return res.status(500).json({ erro: 'Erro interno ao processar dados do dashboard.' });
   }
 };
+
+const NOMES_MESES_CURTOS = [
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez'
+];
+
+// Retorna a série histórica mensal (Receitas x Despesas x Saldo) dos últimos N meses
+export const obterEvolucao = async (req, res) => {
+  try {
+    const mesesSolicitados = req.query.meses ? parseInt(req.query.meses, 10) : 6;
+    if (isNaN(mesesSolicitados) || mesesSolicitados < 3 || mesesSolicitados > 12) {
+      return res.status(400).json({ erro: 'O parâmetro meses deve estar entre 3 e 12.' });
+    }
+
+    const hoje = new Date();
+    const anoRef = req.query.ano ? parseInt(req.query.ano, 10) : hoje.getFullYear();
+    const mesRef = req.query.mes ? parseInt(req.query.mes, 10) : hoje.getMonth() + 1;
+
+    if (isNaN(anoRef) || anoRef < 2000 || anoRef > 2100 || isNaN(mesRef) || mesRef < 1 || mesRef > 12) {
+      return res.status(400).json({ erro: 'Parâmetros de referência ano/mes inválidos.' });
+    }
+
+    // Monta os slots cronológicos contínuos dos últimos N meses
+    const serie = [];
+    const mapaPorChave = {};
+    const totalMesRef = anoRef * 12 + (mesRef - 1);
+
+    for (let i = mesesSolicitados - 1; i >= 0; i--) {
+      const idx = totalMesRef - i;
+      const ano = Math.floor(idx / 12);
+      const mes = (idx % 12) + 1; // 1..12
+      const chave = `${ano}-${String(mes).padStart(2, '0')}`;
+      const label = `${NOMES_MESES_CURTOS[mes - 1]}/${String(ano).slice(-2)}`;
+
+      const item = {
+        chave,
+        mes,
+        ano,
+        label,
+        receitas: 0,
+        despesas: 0,
+        saldo: 0
+      };
+      serie.push(item);
+      mapaPorChave[chave] = item;
+    }
+
+    const primeiro = serie[0];
+    const ultimo = serie[serie.length - 1];
+    const dataInicio = new Date(Date.UTC(primeiro.ano, primeiro.mes - 1, 1));
+    const dataFim = new Date(Date.UTC(ultimo.ano, ultimo.mes, 0));
+
+    const movimentacoes = await prisma.movimentacao.findMany({
+      where: {
+        usuarioId: req.usuarioId,
+        data: {
+          gte: dataInicio,
+          lte: dataFim
+        }
+      },
+      select: {
+        data: true,
+        tipo: true,
+        valor: true
+      }
+    });
+
+    for (const mov of movimentacoes) {
+      const dataObj = new Date(mov.data);
+      const ano = dataObj.getUTCFullYear();
+      const mes = dataObj.getUTCMonth() + 1;
+      const chave = `${ano}-${String(mes).padStart(2, '0')}`;
+      const slot = mapaPorChave[chave];
+      if (!slot) continue;
+
+      const valor = Number(mov.valor);
+      if (mov.tipo === 'RECEITA') {
+        slot.receitas += valor;
+      } else if (mov.tipo === 'DESPESA') {
+        slot.despesas += valor;
+      }
+    }
+
+    for (const item of serie) {
+      item.receitas = Number(item.receitas.toFixed(2));
+      item.despesas = Number(item.despesas.toFixed(2));
+      item.saldo = Number((item.receitas - item.despesas).toFixed(2));
+    }
+
+    return res.json({
+      meses: mesesSolicitados,
+      serie
+    });
+  } catch (error) {
+    console.error('Erro ao gerar evolução mensal do dashboard:', error);
+    return res.status(500).json({ erro: 'Erro interno ao processar evolução mensal.' });
+  }
+};

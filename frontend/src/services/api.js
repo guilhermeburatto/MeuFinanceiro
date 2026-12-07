@@ -125,6 +125,21 @@ export const dashboardService = {
     const endpoint = queryString ? `/dashboard/resumo?${queryString}` : '/dashboard/resumo';
     return request(endpoint);
   },
+
+  /**
+   * Obtém a evolução mensal comparativa (Receitas x Despesas) dos últimos N meses
+   * @param {Object} params - { meses, ano, mes }
+   */
+  async obterEvolucao(params = {}) {
+    const query = new URLSearchParams();
+    if (params.meses) query.append('meses', String(params.meses));
+    if (params.ano) query.append('ano', String(params.ano));
+    if (params.mes) query.append('mes', String(params.mes));
+
+    const queryString = query.toString();
+    const endpoint = queryString ? `/dashboard/evolucao?${queryString}` : '/dashboard/evolucao';
+    return request(endpoint);
+  },
 };
 
 // 4. Gestão de Categorias

@@ -54,6 +54,7 @@ function App() {
 
   // Estados dos dados da API
   const [resumo, setResumo] = useState(RESUMO_INICIAL);
+  const [evolucaoMensal, setEvolucaoMensal] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [movimentacoes, setMovimentacoes] = useState([]);
   const [cartoes, setCartoes] = useState([]);
@@ -266,13 +267,15 @@ function App() {
         });
       }
 
-      // 3. Carrega categorias, movimentações e cartões em paralelo
-      const [categoriasRes, movimentacoesRes, cartoesRes] = await Promise.all([
+      // 3. Carrega evolução mensal, categorias, movimentações e cartões em paralelo
+      const [evolucaoRes, categoriasRes, movimentacoesRes, cartoesRes] = await Promise.all([
+        dashboardService.obterEvolucao({ meses: 6 }),
         categoriaService.listar(),
         movimentacaoService.listar(),
         cartaoService.listar(),
       ]);
 
+      setEvolucaoMensal(evolucaoRes?.serie || []);
       setCategorias(categoriasRes || []);
       setMovimentacoes(movimentacoesRes || []);
       const listaCartoes = cartoesRes || [];
@@ -298,6 +301,7 @@ function App() {
   useEffect(() => {
     if (!usuario) {
       setResumo(RESUMO_INICIAL);
+      setEvolucaoMensal([]);
       setCategorias([]);
       setMovimentacoes([]);
       setCartoes([]);
@@ -965,6 +969,7 @@ function App() {
         {activeTab === 'dashboard' && (
           <DashboardPage
             resumo={resumo}
+            evolucaoMensal={evolucaoMensal}
             loadingDados={loadingDados}
             onRefresh={carregarDados}
             tipoGraficoDashboard={tipoGraficoDashboard}

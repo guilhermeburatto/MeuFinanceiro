@@ -5,18 +5,33 @@ import {
   ArrowLeftRight,
   RefreshCw,
   PieChart as ChartPieIcon,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Calendar,
 } from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Legend,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { formatarMoeda, formatarData, formatarMesAno } from '../utils/formatters';
 
 /**
- * Aba principal do Dashboard financeiro com métricas, gráfico Donut e lançamentos recentes.
+ * Aba principal do Dashboard financeiro com métricas, gráfico Donut,
+ * lançamentos recentes e gráfico de evolução mensal (Receitas x Despesas).
  */
 export default function DashboardPage({
   resumo,
+  evolucaoMensal = [],
   loadingDados,
   onRefresh,
   tipoGraficoDashboard,
@@ -32,6 +47,17 @@ export default function DashboardPage({
       : resumo.receitasPorCategoria || [];
 
   const modoTodos = periodoDashboard?.modo === 'todos';
+
+  const temDadosEvolucao = evolucaoMensal.some(
+    (item) => (item.receitas || 0) > 0 || (item.despesas || 0) > 0
+  );
+
+  const formatarEixoY = (valor) => {
+    if (valor >= 1000) {
+      return `R$ ${(valor / 1000).toFixed(valor % 1000 === 0 ? 0 : 1)}k`;
+    }
+    return `R$ ${valor}`;
+  };
 
   return (
     <div>
@@ -310,6 +336,83 @@ export default function DashboardPage({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Gráfico de Evolução Mensal (Receitas x Despesas - Últimos 6 Meses) */}
+      <div className="panel-card evolution-panel">
+        <div className="panel-header">
+          <h3>
+            <BarChart3 size={18} color="var(--primary)" />
+            Evolução Mensal (Receitas &times; Despesas)
+          </h3>
+          <span className="evolution-subtitle">Últimos 6 meses</span>
+        </div>
+
+        {temDadosEvolucao ? (
+          <div className="evolution-chart-container">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart
+                data={evolucaoMensal}
+                margin={{ top: 10, right: 16, left: 4, bottom: 4 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                  axisLine={{ stroke: 'var(--border-color)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tickFormatter={formatarEixoY}
+                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={68}
+                />
+                <Tooltip
+                  formatter={(value, name) => [formatarMoeda(value), name]}
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-card)',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    boxShadow: 'var(--shadow-md)',
+                    color: 'var(--text-main)',
+                    fontSize: '0.85rem',
+                  }}
+                  labelStyle={{
+                    color: 'var(--text-main)',
+                    fontWeight: 700,
+                    marginBottom: '0.25rem',
+                  }}
+                  cursor={{ fill: 'var(--bg-subtle)', opacity: 0.55 }}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: '0.82rem', paddingTop: '0.5rem' }}
+                />
+                <Bar
+                  dataKey="receitas"
+                  name="Receitas"
+                  fill="var(--success)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={42}
+                />
+                <Bar
+                  dataKey="despesas"
+                  name="Despesas"
+                  fill="var(--danger)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={42}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="empty-state">
+            <p>
+              Registre receitas ou despesas nos últimos 6 meses para acompanhar sua evolução financeira mensal.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

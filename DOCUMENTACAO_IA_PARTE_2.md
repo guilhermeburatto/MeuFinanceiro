@@ -531,3 +531,36 @@ sim
 ### 16.4. Decisões de Engenharia
 * **Feedback Imediato no Ciclo da 1ª Parcela:** Como uma compra feita após o dia de fechamento cai no mês seguinte, mover automaticamente o seletor de fatura para o `mesFatura`/`anoFatura` da 1ª parcela evita confusão do usuário sobre "onde foi parar a compra recém-lançada".
 * **Barra de Limite com Semáforo Visual:** Destacar em âmbar a partir de 75% e vermelho a partir de 90% oferece leitura intuitiva imediata da saúde do limite de crédito.
+
+---
+
+## 17. Etapa 11 - Parte 11.1: Gráfico de Evolução Mensal (Receitas × Despesas) no Dashboard
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 11 - Parte 11.1 (Executada por Guilherme Buratto)
+
+### 17.1. Problema / Requisito Trabalhado
+Enriquecer a visão analítica do Dashboard com um histórico comparativo dos últimos 6 meses entre Receitas e Despesas, permitindo ao usuário identificar tendências de gastos, meses superavitários/deficitários e evolução patrimonial ao longo do tempo.
+
+### 17.2. Texto Exato dos Prompts Utilizados
+```text
+Simm bora fazer
+```
+*(Autorização do estudante para avançar para a Etapa 11 iniciando pela Parte 11.1)*
+
+### 17.3. Refinamentos e Ações Executadas
+1. **Endpoint Analítico (`GET /api/dashboard/evolucao`):**
+   - Implementação de `obterEvolucao` em `backend/src/controllers/dashboardController.js` e montagem em `backend/src/routes/dashboardRoutes.js` (protegido por `authMiddleware`).
+   - Geração de slots cronológicos contínuos para os últimos `N` meses (padrão `6`, aceitando `3` a `12`), preenchendo com `0` os meses sem movimentações para evitar saltos visuais no eixo X.
+   - Consulta filtrada por `usuarioId: req.usuarioId` e agrupamento em UTC por `YYYY-MM`, retornando `receitas`, `despesas` e `saldo`.
+2. **Integração no Frontend (`api.js`, `App.jsx`, `DashboardPage.jsx`, `index.css`):**
+   - Adição de `dashboardService.obterEvolucao` em `frontend/src/services/api.js`.
+   - Carregamento paralelo em `carregarDados()` no `App.jsx` e limpeza automática no logout.
+   - Adição do painel full-width **Evolução Mensal (Receitas × Despesas)** em `DashboardPage.jsx` utilizando `BarChart`, `Bar`, `XAxis`, `YAxis`, `CartesianGrid`, `Tooltip`, `Legend` e `ResponsiveContainer` do Recharts, estilizado com variáveis CSS para suporte nativo ao Modo Escuro e eixo Y abreviado (`R$ 1k`).
+3. **Validação:**
+   - Script automatizado comprovando `401` sem cookie, retorno dos 6 meses contínuos (`Jul/26` a `Dez/26`) e exatidão das somas mensais.
+   - Build de produção do frontend aprovado via `npm run build` (`551ms`, 0 erros).
+
+### 17.4. Decisões de Engenharia
+* **Preenchimento de Meses Sem Movimento no Backend:** Garantir a série temporal contínua na API simplifica o componente React e impede que o gráfico distorça o espaçamento entre meses quando o usuário não teve lançamentos em algum mês intermediário.
+* **Formatação Compacta no Eixo Y (`R$ 1.5k`):** Evita que valores altos ocupem excesso de largura horizontal em telas de smartphones.
