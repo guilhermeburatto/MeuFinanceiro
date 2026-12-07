@@ -426,3 +426,39 @@ sim!
 ### 13.4. Decisões de Engenharia
 * **Separação entre Erro de Sessão (`401`) e Erro de Rede (`status 0`):** Tratar `401` apenas em rotas protegidas evita que uma senha digitada errada no login ou o carregamento inicial sem cookie dispare falsos avisos de "sessão expirada" ou marque o servidor como offline.
 * **Limpeza Completa de Estados no Logout:** Zerar `resumo`, `categorias` e `movimentacoes` no `useEffect([usuario?.id])` garante isolamento visual imediato caso dois usuários usem o mesmo navegador em sequência.
+
+---
+
+## 14. Etapa 10 - Parte 10.1: Modelagem de Cartões de Crédito, Compras Parceladas e Faturas
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 10 - Parte 10.1 (Executada por Guilherme Buratto)
+
+### 14.1. Problema / Requisito Trabalhado
+Estruturar o modelo relacional no PostgreSQL (via Prisma ORM) para gerenciar cartões de crédito, limites, compras à vista e parceladas e pagamento de faturas mensais **sem distorcer o saldo líquido em conta** mantido em `movimentacoes`, mantendo isolamento completo por `usuarioId` e precisão monetária `Decimal(10,2)`.
+
+### 14.2. Texto Exato dos Prompts Utilizados
+```text
+Não, eu posso fazer. Vamos fazer!!
+```
+
+```text
+pronto, fechei
+```
+*(Decisão do estudante em assumir a Etapa 10 e encerramento do servidor local para liberar o lock do Windows durante `prisma generate`)*
+
+### 14.3. Refinamentos e Ações Executadas
+1. **Modelagem Relacional em `backend/prisma/schema.prisma`:**
+   - `CartaoCredito` (`cartoes_credito`): armazena `nome`, `limite` (`Decimal(10,2)`), `diaFechamento`, `diaVencimento`, `cor` e `usuarioId` (`onDelete: Cascade`).
+   - `CompraCartao` (`compras_cartao`): representa a compra original (`descricao`, `valorTotal`, `totalParcelas`, `dataCompra`) vinculada ao cartão (`onDelete: Cascade`), à categoria (`onDelete: Restrict`, preservando o Requisito 3.4) e ao usuário.
+   - `ParcelaCartao` (`parcelas_cartao`): cada parcela individual (`numeroParcela`, `valor`, `mesFatura`, `anoFatura`, `paga`) com índice composto `@@index([cartaoId, anoFatura, mesFatura])` para consultas rápidas de fatura mensal e cálculo de limite consumido.
+   - `FaturaCartao` (`faturas_cartao`): registra o pagamento mensal da fatura (`@@unique([cartaoId, ano, mes])`, `paga`, `dataPagamento`, `valorPago`) e referência opcional `movimentacaoId` (`@unique`, `onDelete: SetNull`) para a despesa criada na conta corrente no momento do pagamento.
+2. **Migração e Resolução de Lock no Windows (`EPERM`):**
+   - Criação e aplicação da migração `20261207192609_add_cartoes_credito_parcelas_faturas` no PostgreSQL (8 tabelas ativas confirmadas via `\dt`).
+   - Diagnóstico do erro `EPERM` na renomeação de `query_engine-windows.dll.node` causado pelo processo do servidor backend ainda aberto; após encerramento pelo estudante, `npx prisma generate` concluiu em 87ms.
+3. **Atualização do `seed.js`:**
+   - Adição idempotente do `Cartão Demo` (limite R$ 3.000,00, fechamento dia 5, vencimento dia 12, cor `#805AD5`) para o usuário demo.
+
+### 14.4. Decisões de Engenharia
+* **Separação entre Compras/Parcelas no Cartão e `Movimentacao` da Conta:** Compras parceladas não entram imediatamente no saldo bancário; o impacto no saldo ocorre apenas quando o usuário paga a fatura mensal, gerando uma `Movimentacao` vinculada via `FaturaCartao.movimentacaoId`.
+* **Cálculo Realista de Limite via Parcelas em Aberto:** Modelar `ParcelaCartao` com a flag `paga` permite calcular o limite usado somando exatamente todas as parcelas ainda não pagas (`paga: false`), liberando o limite proporcionalmente a cada fatura quitada.

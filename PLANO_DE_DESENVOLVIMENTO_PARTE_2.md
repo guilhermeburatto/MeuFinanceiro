@@ -125,11 +125,17 @@
 
 ---
 
-### 🔹 Etapa 10: Controle de Cartão de Crédito
+### 🔄 Etapa 10: Controle de Cartão de Crédito (EM ANDAMENTO - GUILHERME BURATTO)
 * **Objetivo:** Gerenciar cartões, limites, compras parceladas e faturas mensais sem misturar com o saldo em conta.
-* **Parte 10.1 — Modelagem de Cartões e Compras Parceladas:**
-  - Criar `model CartaoCredito` (nome, limite, diaFechamento, diaVencimento, cor, `usuarioId`) e vincular lançamentos/parcelas no `schema.prisma`.
-  - *Commit sugerido:* `feat: modelar cartoes de credito e compras parceladas no prisma`
+* **✅ Parte 10.1 — Modelagem de Cartões e Compras Parceladas (CONCLUÍDA):**
+  - Modelagem no `backend/prisma/schema.prisma` com 4 novas tabelas isoladas por `usuarioId`:
+    - `CartaoCredito` (`cartoes_credito`): `nome`, `limite` (`Decimal(10,2)`), `diaFechamento`, `diaVencimento`, `cor`, `usuarioId`.
+    - `CompraCartao` (`compras_cartao`): registro da compra à vista ou parcelada (`valorTotal`, `totalParcelas`, `dataCompra`), vinculada ao cartão e à `Categoria` (`onDelete: Restrict`).
+    - `ParcelaCartao` (`parcelas_cartao`): cada parcela alocada em `mesFatura`/`anoFatura` com status `paga` e índices para consulta rápida de faturas e cálculo de limite disponível.
+    - `FaturaCartao` (`faturas_cartao`): controle de pagamento mensal (`@@unique([cartaoId, ano, mes])`) com vínculo opcional `movimentacaoId` (`onDelete: SetNull`) para quando a fatura for paga.
+  - Migração `20261207192609_add_cartoes_credito_parcelas_faturas` aplicada no PostgreSQL e Prisma Client regenerado.
+  - Atualização do `backend/prisma/seed.js` provisionando um `Cartão Demo` (limite R$ 3.000,00, fechamento dia 5, vencimento dia 12) para o usuário demo.
+  - *Commit:* `feat: modelar cartoes de credito e compras parceladas no prisma`
 * **Parte 10.2 — API de Cartões, Parcelamento e Faturas:**
   - Endpoints para CRUD de cartões, lançamento de compra à vista/parcelada (calculando o mês da fatura pelo dia de fechamento) e consulta/pagamento de fatura.
   - *Commit sugerido:* `feat: implementar api rest de cartoes de credito e faturas`

@@ -13,13 +13,17 @@ enum TipoMovimentacao {
 }
 
 model Usuario {
-  id            Int            @id @default(autoincrement())
-  nome          String         @db.VarChar(120)
-  email         String         @unique @db.VarChar(150)
-  senhaHash     String         @map("senha_hash") @db.VarChar(255)
-  criadoEm      DateTime       @default(now()) @map("criado_em")
-  categorias    Categoria[]
-  movimentacoes Movimentacao[]
+  id             Int             @id @default(autoincrement())
+  nome           String          @db.VarChar(120)
+  email          String          @unique @db.VarChar(150)
+  senhaHash      String          @map("senha_hash") @db.VarChar(255)
+  criadoEm       DateTime        @default(now()) @map("criado_em")
+  categorias     Categoria[]
+  movimentacoes  Movimentacao[]
+  cartoesCredito CartaoCredito[]
+  comprasCartao  CompraCartao[]
+  parcelasCartao ParcelaCartao[]
+  faturasCartao  FaturaCartao[]
 
   @@map("usuarios")
 }
@@ -33,24 +37,106 @@ model Categoria {
   usuario       Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   criadoEm      DateTime         @default(now()) @map("criado_em")
   movimentacoes Movimentacao[]
+  comprasCartao CompraCartao[]
 
   @@index([usuarioId])
   @@map("categorias")
 }
 
 model Movimentacao {
-  id          Int              @id @default(autoincrement())
-  descricao   String           @db.VarChar(255)
-  valor       Decimal          @db.Decimal(10, 2)
-  data        DateTime         @db.Date
-  tipo        TipoMovimentacao
-  categoriaId Int              @map("categoria_id")
-  categoria   Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  usuarioId   Int              @map("usuario_id")
-  usuario     Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  criadoEm    DateTime         @default(now()) @map("criado_em")
+  id           Int              @id @default(autoincrement())
+  descricao    String           @db.VarChar(255)
+  valor        Decimal          @db.Decimal(10, 2)
+  data         DateTime         @db.Date
+  tipo         TipoMovimentacao
+  categoriaId  Int              @map("categoria_id")
+  categoria    Categoria        @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  usuarioId    Int              @map("usuario_id")
+  usuario      Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoEm     DateTime         @default(now()) @map("criado_em")
+  faturaCartao FaturaCartao?
 
   @@index([usuarioId])
   @@index([categoriaId])
   @@map("movimentacoes")
+}
+
+model CartaoCredito {
+  id            Int             @id @default(autoincrement())
+  nome          String          @db.VarChar(100)
+  limite        Decimal         @db.Decimal(10, 2)
+  diaFechamento Int             @map("dia_fechamento")
+  diaVencimento Int             @map("dia_vencimento")
+  cor           String?         @db.VarChar(7)
+  usuarioId     Int             @map("usuario_id")
+  usuario       Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoEm      DateTime        @default(now()) @map("criado_em")
+  compras       CompraCartao[]
+  parcelas      ParcelaCartao[]
+  faturas       FaturaCartao[]
+
+  @@index([usuarioId])
+  @@map("cartoes_credito")
+}
+
+model CompraCartao {
+  id            Int             @id @default(autoincrement())
+  descricao     String          @db.VarChar(255)
+  valorTotal    Decimal         @map("valor_total") @db.Decimal(10, 2)
+  totalParcelas Int             @default(1) @map("total_parcelas")
+  dataCompra    DateTime        @map("data_compra") @db.Date
+  cartaoId      Int             @map("cartao_id")
+  cartao        CartaoCredito   @relation(fields: [cartaoId], references: [id], onDelete: Cascade)
+  categoriaId   Int             @map("categoria_id")
+  categoria     Categoria       @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  usuarioId     Int             @map("usuario_id")
+  usuario       Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoEm      DateTime        @default(now()) @map("criado_em")
+  parcelas      ParcelaCartao[]
+
+  @@index([usuarioId])
+  @@index([cartaoId])
+  @@index([categoriaId])
+  @@map("compras_cartao")
+}
+
+model ParcelaCartao {
+  id            Int           @id @default(autoincrement())
+  numeroParcela Int           @map("numero_parcela")
+  valor         Decimal       @db.Decimal(10, 2)
+  mesFatura     Int           @map("mes_fatura")
+  anoFatura     Int           @map("ano_fatura")
+  paga          Boolean       @default(false)
+  compraId      Int           @map("compra_id")
+  compra        CompraCartao  @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  cartaoId      Int           @map("cartao_id")
+  cartao        CartaoCredito @relation(fields: [cartaoId], references: [id], onDelete: Cascade)
+  usuarioId     Int           @map("usuario_id")
+  usuario       Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoEm      DateTime      @default(now()) @map("criado_em")
+
+  @@index([cartaoId, anoFatura, mesFatura])
+  @@index([usuarioId])
+  @@index([compraId])
+  @@map("parcelas_cartao")
+}
+
+model FaturaCartao {
+  id             Int           @id @default(autoincrement())
+  cartaoId       Int           @map("cartao_id")
+  cartao         CartaoCredito @relation(fields: [cartaoId], references: [id], onDelete: Cascade)
+  mes            Int
+  ano            Int
+  paga           Boolean       @default(false)
+  dataPagamento  DateTime?     @map("data_pagamento") @db.Date
+  valorPago      Decimal?      @map("valor_pago") @db.Decimal(10, 2)
+  movimentacaoId Int?          @unique @map("movimentacao_id")
+  movimentacao   Movimentacao? @relation(fields: [movimentacaoId], references: [id], onDelete: SetNull)
+  usuarioId      Int           @map("usuario_id")
+  usuario        Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoEm       DateTime      @default(now()) @map("criado_em")
+
+  @@unique([cartaoId, ano, mes])
+  @@index([usuarioId])
+  @@map("faturas_cartao")
 }

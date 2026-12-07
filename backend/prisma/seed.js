@@ -10,8 +10,16 @@ const USUARIO_DEMO = {
   senhaPlana: 'demo1234',
 };
 
+const CARTAO_DEMO = {
+  nome: 'Cartão Demo',
+  limite: 3000.0,
+  diaFechamento: 5,
+  diaVencimento: 12,
+  cor: '#805AD5',
+};
+
 async function main() {
-  console.log('🌱 Iniciando o seed de usuário demo e categorias...');
+  console.log('🌱 Iniciando o seed de usuário demo, categorias e cartão...');
 
   const senhaHash = await bcrypt.hash(USUARIO_DEMO.senhaPlana, 10);
 
@@ -47,6 +55,25 @@ async function main() {
     } else {
       console.log(`  ~ Categoria já existe: [${categoria.tipo}] ${categoria.nome}`);
     }
+  }
+
+  const cartaoExiste = await prisma.cartaoCredito.findFirst({
+    where: {
+      nome: CARTAO_DEMO.nome,
+      usuarioId: usuarioDemo.id,
+    },
+  });
+
+  if (!cartaoExiste) {
+    await prisma.cartaoCredito.create({
+      data: {
+        ...CARTAO_DEMO,
+        usuarioId: usuarioDemo.id,
+      },
+    });
+    console.log(`  + Cartão criado: ${CARTAO_DEMO.nome} (Limite R$ ${CARTAO_DEMO.limite.toFixed(2)})`);
+  } else {
+    console.log(`  ~ Cartão já existe: ${CARTAO_DEMO.nome}`);
   }
 
   console.log('✅ Seed finalizado com sucesso!');
