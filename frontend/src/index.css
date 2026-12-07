@@ -1712,6 +1712,9 @@ select,
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .period-nav-btn:hover:not(:disabled) {
@@ -1719,9 +1722,12 @@ select,
   color: var(--text-main);
 }
 
+.period-nav-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
 .period-nav-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  cursor: wait;
 }
 
 .period-current-label {
@@ -1736,8 +1742,15 @@ select,
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-  min-width: 145px;
+  min-width: 162px;
   justify-content: center;
+  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.period-current-label:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .period-current-label.active {
@@ -1754,11 +1767,19 @@ select,
   font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;
+  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .period-all-btn:hover:not(:disabled) {
   background-color: var(--bg-subtle);
   color: var(--text-main);
+}
+
+.period-all-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .period-all-btn.active {
