@@ -96,3 +96,36 @@ Descrição das tarefas realizadas;
 
 ### 3.4. Decisões de Engenharia
 * **Separação em Novos Documentos (`_PARTE_2.md`):** Preserva intacto o histórico acadêmico da Versão 1.0 (`DOCUMENTACAO_IA.md` e `PLANO_DE_DESENVOLVIMENTO.md`) enquanto organiza a nova fase de evolução do produto.
+
+---
+
+## 4. Etapa 7 - Parte 7.1: Modularização do Frontend
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 7 - Parte 7.1 (Executada por Jeferson / Jeff)
+
+### 4.1. Problema / Requisito Trabalhado
+O arquivo `frontend/src/App.jsx` acumulava 1.346 linhas misturando utilitários de formatação, cabeçalho, navegação, todas as 3 abas e os modais de formulário, dificultando a manutenção e a adição de novas funcionalidades da Parte 2 (Modo Escuro, Login e Cartões).
+
+### 4.2. Texto Exato dos Prompts Utilizados
+```text
+Perfeito, vamos iniciar a parte 7.1
+```
+
+### 4.3. Refinamentos e Ações Executadas
+1. **Criação da Camada de Utilitários (`frontend/src/utils/formatters.js`):**
+   - Extração de `PALETA_CORES`, `formatarMoeda` e `formatarData`.
+2. **Criação da Camada de Componentes (`frontend/src/components/`):**
+   - `Header.jsx`: cabeçalho com logo e indicador de status do backend.
+   - `NavTabs.jsx`: navegação entre abas com contadores dinâmicos.
+   - `FeedbackAlert.jsx`: banner reutilizável de sucesso e erro.
+   - `CategoriaModal.jsx` e `MovimentacaoModal.jsx`: formulários modais isolados.
+3. **Criação da Camada de Páginas (`frontend/src/pages/`):**
+   - `DashboardPage.jsx`, `MovimentacoesPage.jsx` e `CategoriasPage.jsx`.
+4. **Reestruturação do `App.jsx`:**
+   - Reduzido para orquestração de estado, chamadas à API e renderização limpa dos componentes.
+5. **Validação de Build:** `npm.cmd run build` executado com sucesso (2.438 módulos transformados em 909ms, 0 erros).
+
+### 4.4. Decisões de Engenharia
+* **Separação entre `pages/`, `components/` e `utils/`:** Prepara o projeto de forma limpa para receber `contexts/` (`ThemeContext`, `AuthContext`) e novas páginas (`LoginPage`, `CartoesPage`) nas próximas etapas sem inflar o `App.jsx`.
+

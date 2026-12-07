@@ -33,9 +33,13 @@
 
 ### 🔹 Etapa 7: Refatoração Modular e Melhorias de UX Base
 * **Objetivo:** Preparar o frontend para crescer de forma organizada antes de adicionar novas telas e regras.
-* **Parte 7.1 — Modularização do Frontend:**
-  - Quebrar o `frontend/src/App.jsx` (atualmente com 1.346 linhas) em componentes e pastas dedicadas (`components/`, `pages/`, `contexts/`).
-  - *Commit sugerido:* `refactor: modularizar componentes e paginas do frontend`
+* **✅ Parte 7.1 — Modularização do Frontend (CONCLUÍDA):**
+  - Quebra do monolito `frontend/src/App.jsx` (1.346 linhas → ~350 linhas) em módulos dedicados:
+    - `frontend/src/utils/formatters.js` (`PALETA_CORES`, `formatarMoeda`, `formatarData`).
+    - `frontend/src/components/`: `Header.jsx`, `NavTabs.jsx`, `FeedbackAlert.jsx`, `CategoriaModal.jsx`, `MovimentacaoModal.jsx`.
+    - `frontend/src/pages/`: `DashboardPage.jsx`, `MovimentacoesPage.jsx`, `CategoriasPage.jsx`.
+  - Build validado via `npm.cmd run build` sem erros.
+  - *Commit:* `refactor: modularizar componentes e paginas do frontend`
 * **Parte 7.2 — Modal de Confirmação e Erros Internos:**
   - Substituir os `window.confirm()` nativos por um componente `ConfirmModal` estilizado e exibir erros de validação/API dentro dos próprios modais abertos.
   - *Commit sugerido:* `feat: adicionar modal de confirmacao customizado e alertas internos`
