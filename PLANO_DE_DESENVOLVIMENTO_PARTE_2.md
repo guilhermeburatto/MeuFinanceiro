@@ -103,12 +103,13 @@
   - Extração da lista de 12 categorias base para `backend/src/constants/categoriasPadrao.js` e atualização do `seed.js` criando o usuário demo (`demo@meufinanceiro.com` / `demo1234`, senha com hash `bcryptjs`) vinculado às categorias padrão.
   - Atualização de `backend/.env.example` e `backend/.env` com `JWT_SECRET` e `FRONTEND_URL=http://localhost:5173`.
   - *Commit:* `feat: modelar tabela de usuarios e relacionamentos no prisma`
-* **Parte 9.2 — API de Autenticação (Cadastro, Login, Logout, Me):**
-  - Configurar `cookie-parser` e CORS com `credentials: true` e `origin: process.env.FRONTEND_URL || 'http://localhost:5173'` em `backend/src/server.js`.
-  - Criar `backend/src/middlewares/authMiddleware.js` lendo `req.cookies.token`, validando o JWT e injetando `req.usuarioId`.
-  - Criar `backend/src/controllers/authController.js` e `backend/src/routes/authRoutes.js` (`/api/auth/cadastro`, `/api/auth/login` com `express-rate-limit`, `/api/auth/logout`, `/api/auth/me`).
-  - No cadastro, provisionar automaticamente as 12 categorias padrão para o novo usuário dentro de uma transação Prisma.
-  - *Commit sugerido:* `feat: implementar autenticacao jwt com cookies httponly e rate limiting`
+* **✅ Parte 9.2 — API de Autenticação (Cadastro, Login, Logout, Me) (CONCLUÍDA):**
+  - Configuração do `cookie-parser` e CORS com `credentials: true` e `origin: process.env.FRONTEND_URL || 'http://localhost:5173'` em `backend/src/server.js`.
+  - Criação de `backend/src/middlewares/authMiddleware.js` validando o JWT do cookie `HttpOnly` (`token`) e injetando `req.usuarioId`.
+  - Criação de `backend/src/controllers/authController.js` e `backend/src/routes/authRoutes.js` (`/api/auth/cadastro`, `/api/auth/login` com `express-rate-limit`, `/api/auth/logout`, `/api/auth/me`).
+  - No cadastro, provisionamento automático das 12 categorias padrão via `prisma.$transaction`.
+  - Bateria automatizada de testes validada nos 4 endpoints (cookies `HttpOnly`/`SameSite=Lax`, rate limit, CORS, e-mail duplicado `409` e criação/cascade de categorias).
+  - *Commit:* `feat: implementar autenticacao jwt com cookies httponly e rate limiting`
 * **Parte 9.3 — Isolamento Multi-usuário nos Controllers:**
   - Aplicar `authMiddleware` nas rotas `/api/categorias`, `/api/movimentacoes` e `/api/dashboard`.
   - Atualizar `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `usuarioId: req.usuarioId` em todas as operações (`GET`, `POST`, `PUT`, `DELETE`), impedindo acesso cruzado entre usuários (IDOR).

@@ -312,3 +312,41 @@ sim!
 * **Chaves Estrangeiras com `onDelete: Cascade` para Usuário e `Restrict` para Categoria:** Se uma conta de usuário for removida, seus dados financeiros são eliminados em cascata sem deixar registros órfãos; ao mesmo tempo, mantém-se a proteção que impede excluir categorias com movimentações vinculadas.
 * **Reutilização de `CATEGORIAS_PADRAO` em Módulo Dedicado:** Evita duplicação da lista de 12 categorias entre o script de seed e o futuro endpoint `POST /api/auth/cadastro` (Parte 9.2).
 * **Índices em `usuario_id`:** Como todas as queries da aplicação passarão a filtrar por `usuarioId`, indexar essa coluna garante boa performance desde o início no PostgreSQL.
+
+---
+
+## 11. Etapa 9 - Parte 9.2: API de Autenticação com JWT, Cookies HttpOnly e Rate Limiting
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 9 - Parte 9.2 (Executada por Guilherme Buratto)
+
+### 11.1. Problema / Requisito Trabalhado
+Implementar o fluxo completo de autenticação e gerenciamento de sessão no backend (cadastro, login, logout e consulta da sessão atual `/api/auth/me`), garantindo armazenamento seguro do token JWT em cookie `HttpOnly`, proteção contra força bruta via `express-rate-limit`, configuração de CORS com suporte a credenciais e criação automática das 12 categorias padrão para cada nova conta registrada.
+
+### 11.2. Texto Exato dos Prompts Utilizados
+```text
+sim
+```
+*(Autorização do estudante para avançar para a Parte 9.2)*
+
+### 11.3. Refinamentos e Ações Executadas
+1. **Criação do Middleware de Autenticação (`backend/src/middlewares/authMiddleware.js`):**
+   - Leitura do cookie `token` via `req.cookies`, validação da assinatura com `jwt.verify(token, process.env.JWT_SECRET)` e injeção de `req.usuarioId`.
+   - Limpeza automática do cookie inválido/expirado e retorno de `HTTP 401` padronizado.
+   - Centralização das opções do cookie (`httpOnly: true`, `sameSite: 'lax'`, `secure: process.env.NODE_ENV === 'production'`, `maxAge: 7 dias`, `path: '/'`).
+2. **Criação do Controller (`backend/src/controllers/authController.js`):**
+   - `cadastro`: validações de nome, e-mail normalizado (`trim().toLowerCase()`) e senha mínima de 6 caracteres; verificação de unicidade (`409 Conflict`); hash com `bcryptjs` (custo 10); criação do usuário + 12 categorias padrão de `CATEGORIAS_PADRAO` em `prisma.$transaction`; emissão do cookie JWT.
+   - `login`: comparação de hash com `bcrypt.compare`, resposta genérica `401` (`"E-mail ou senha inválidos."`) evitando enumeração de contas, emissão do cookie JWT sem nunca expor `senhaHash`.
+   - `logout`: remoção segura do cookie `token` via `res.clearCookie`.
+   - `me`: consulta dos dados públicos do usuário autenticado via `req.usuarioId`.
+3. **Criação das Rotas e Rate Limiting (`backend/src/routes/authRoutes.js`):**
+   - Aplicação de `express-rate-limit` na rota `POST /api/auth/login` (limite de 10 tentativas por IP a cada 15 minutos, retornando cabeçalhos `RateLimit-*`).
+4. **Atualização do Servidor (`backend/src/server.js`):**
+   - Adição do middleware `cookie-parser`, configuração explícita de CORS (`origin: FRONTEND_URL`, `credentials: true`) e montagem de `/api/auth`.
+5. **Validação Automatizada:**
+   - Execução de bateria de testes ponta a ponta nos 4 endpoints confirmando: `401` sem cookie, `401` + `RateLimit-Limit` + `Access-Control-Allow-Credentials: true` no login inválido, `200` + `Set-Cookie: token=...; HttpOnly; SameSite=Lax` no login demo, `200` em `/api/auth/me`, `201` + 12 categorias criadas no cadastro, `409` em e-mail duplicado e limpeza do cookie no logout.
+
+### 11.4. Decisões de Engenharia
+* **Mensagem Genérica de Erro no Login (`401`):** Informar apenas `"E-mail ou senha inválidos."` impede que invasores descubram quais endereços de e-mail estão cadastrados na base (prevenção contra enumeração de usuários).
+* **Transação Atômica no Cadastro (`prisma.$transaction`):** Garante que nunca exista um usuário cadastrado sem suas 12 categorias iniciais caso ocorra falha intermediária no banco.
+* **Cookie `Secure` Condicional ao Ambiente:** Mantém `secure: true` obrigatório em produção (HTTPS) enquanto permite testes fluídos em `http://localhost` durante o desenvolvimento.
