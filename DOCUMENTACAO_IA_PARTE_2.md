@@ -1,0 +1,98 @@
+# Documentação do Uso de Inteligência Artificial - Parte 2
+
+Este documento dá continuidade ao registro de interações com agentes de IA para a **Parte 2 (Evolução do Sistema)** do projeto **MeuFinanceiro**, mantendo o padrão de governança técnica adotado na Etapa 1.0: registro de requisitos, prompts exatos, análises críticas e decisões de engenharia.
+
+---
+
+## 1. Levantamento de Ideias, Análise Neutra e Arquitetura da Parte 2
+
+* **Data:** 07/12/2026
+* **Etapa:** Planejamento Inicial da Parte 2
+
+### 1.1. Problema / Requisito Trabalhado
+Avaliação técnica do estado atual do sistema após a entrega da versão 1.0 (`7dbcaf4`) e definição do escopo de evolução para uma aplicação multi-usuário completa, contemplando autenticação segura, controle de cartão de crédito, modo escuro e melhorias de experiência do usuário (UX).
+
+### 1.2. Texto Exato dos Prompts Utilizados
+```text
+Perfeito, agora iremos partir para uma parte 2 desse Projeto, queremos evoluir ele para algo maior e mais concreto:
+
+Dentre nossa principais ideias estão:
+
+-  O Login para cada cada usuário, para o mesmo poder salvar suas alterações;
+- Registrar compras e controle no Cartão de crédito;
+- Modo escuro do site;
+
+Além de outras possiveis mudanças. Também quero que você faça uma analise neutra até o momento sobre oq podemos fazer para melhorar a experência do site e de suas próprias sugestões, porém, NÃO FAÇA nenhuma alteração no site ou na documentação, estamos fazendo apenas um levantamente de ideias iniciais aqui.
+```
+
+### 1.3. Refinamentos e Ações Executadas
+1. **Diagnóstico Técnico do Estado Atual (Somente Leitura):**
+   - Identificado que [`frontend/src/App.jsx`](frontend/src/App.jsx) concentra 1.346 linhas em um único componente, exigindo modularização prévia antes da inclusão de novas telas.
+   - Identificado que o endpoint `GET /api/dashboard/resumo` já suporta filtro por período (`dataInicio` e `dataFim`), porém a interface do Dashboard ainda não expõe seletor de mês/ano.
+   - Identificado o uso de `window.confirm()` para exclusões e ausência de exibição de erros dentro dos modais.
+2. **Mapeamento de Sugestões de Melhoria (UX e Produto):**
+   - Seletor rápido de mês/ano no Dashboard e Movimentações.
+   - Gráfico de evolução mensal (Receitas × Despesas) nos últimos 6 meses.
+   - Orçamento/metas de gastos por categoria e exportação de extrato em CSV.
+   - Substituição de `window.confirm()` por modal customizado compatível com o Modo Escuro.
+
+### 1.4. Decisões de Engenharia
+* **Refatoração Antes da Expansão:** Modularizar o `App.jsx` na Etapa 7 reduz drasticamente o risco de regressões ao implementar Login e Cartão de Crédito.
+* **Separação entre Fluxo de Caixa e Fatura de Cartão:** Definir desde o planejamento que compras no cartão de crédito não devem distorcer o saldo líquido imediato da conta corrente.
+
+---
+
+## 2. Definição da Arquitetura de Autenticação e Segurança
+
+* **Data:** 07/12/2026
+* **Etapa:** Planejamento de Segurança (Etapa 9)
+
+### 2.1. Problema / Requisito Trabalhado
+Definição do modelo técnico de autenticação, gerenciamento de sessão e isolamento de dados por usuário para suportar múltiplas contas independentes no **MeuFinanceiro**.
+
+### 2.2. Texto Exato dos Prompts Utilizados
+```text
+Certo, então parao login iremos se basear nessa montagem:
+[Imagem anexada com tabela de recomendações: Prisma com relacionamentos e chaves estrangeiras, bcrypt ou Argon2id, JWT, Cookie HttpOnly/Secure/SameSite, Middleware de autenticação, Verificação de usuarioId em todas as operações, Validação de credenciais e rate limiting, Validação de dados e e-mail único, HTTPS e variáveis de ambiente para segredos]
+```
+
+### 2.3. Refinamentos e Ações Executadas
+1. **Mapeamento da Stack de Autenticação:**
+   - **Banco:** `model Usuario` no `schema.prisma` com `@unique` no e-mail e chave estrangeira `usuarioId` em `Categoria`, `Movimentacao` e futuros `CartaoCredito`.
+   - **Criptografia:** `bcryptjs` para hash de senhas.
+   - **Sessão:** JWT armazenado em Cookie `HttpOnly` e `SameSite`, com flag `Secure` condicional (`process.env.NODE_ENV === 'production'`) para permitir testes em `http://localhost` sem bloqueio do navegador.
+   - **Proteção contra Força Bruta e IDOR:** `express-rate-limit` na rota de login e filtro obrigatório por `req.usuarioId` em todos os controllers.
+2. **Ajuste de CORS e Fetch:**
+   - Documentada a necessidade de `credentials: true` no CORS do Express (com `origin` explícita) e `credentials: 'include'` no `fetch` em `frontend/src/services/api.js`.
+
+### 2.4. Decisões de Engenharia
+* **Cookie `HttpOnly` em vez de `localStorage` para JWT:** Protege o token contra ataques XSS, pois o JavaScript do navegador não consegue ler o cookie diretamente.
+* **Categorias Padrão por Usuário:** Ao criar uma nova conta, o backend deverá provisionar as 12 categorias iniciais automaticamente via transação Prisma, garantindo experiência imediata ao novo usuário.
+
+---
+
+## 3. Estruturação do Plano de Desenvolvimento e Documentação da Parte 2
+
+* **Data:** 07/12/2026
+* **Etapa:** Documentação e Planejamento Formal
+
+### 3.1. Problema / Requisito Trabalhado
+Criação dos documentos oficiais de planejamento (`PLANO_DE_DESENVOLVIMENTO_PARTE_2.md`) e registro de IA (`DOCUMENTACAO_IA_PARTE_2.md`) com divisão clara em etapas, sub-tarefas concretas e padrão de Semantic Commits.
+
+### 3.2. Texto Exato dos Prompts Utilizados
+```text
+Certo, monte uma "documentação_IA PARTE 2" e "plano de Desenvolvimento PARTE 2" em MeuFinanceiro-main para podermos estruturar melhor essas alterações que iremos realizar e qual plano deve ser seguido. 
+
+Siga o formato das documentações anteriores com:
+
+Commit's dividos em partes bem descritos;
+Registros dos prompts;
+Descrição das tarefas realizadas;
+```
+
+### 3.3. Refinamentos e Ações Executadas
+1. Criação de `PLANO_DE_DESENVOLVIMENTO_PARTE_2.md` estruturando as **Etapas 7 a 11** em partes concretas, cada uma com seu commit semântico sugerido.
+2. Criação de `DOCUMENTACAO_IA_PARTE_2.md` registrando os prompts, análises e decisões iniciais da Parte 2.
+
+### 3.4. Decisões de Engenharia
+* **Separação em Novos Documentos (`_PARTE_2.md`):** Preserva intacto o histórico acadêmico da Versão 1.0 (`DOCUMENTACAO_IA.md` e `PLANO_DE_DESENVOLVIMENTO.md`) enquanto organiza a nova fase de evolução do produto.
