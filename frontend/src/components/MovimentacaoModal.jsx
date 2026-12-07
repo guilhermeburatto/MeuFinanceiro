@@ -1,4 +1,5 @@
 import { ArrowLeftRight, TrendingDown, TrendingUp, X } from 'lucide-react';
+import FeedbackAlert from './FeedbackAlert';
 
 /**
  * Modal de criação e edição de movimentações (receitas e despesas).
@@ -13,6 +14,8 @@ export default function MovimentacaoModal({
   onClose,
   onSubmit,
   salvando,
+  erroModal,
+  onLimparErro,
 }) {
   if (!aberto) return null;
 
@@ -35,6 +38,10 @@ export default function MovimentacaoModal({
 
         <form onSubmit={onSubmit}>
           <div className="modal-body">
+            <FeedbackAlert
+              mensagem={erroModal ? { tipo: 'error', texto: erroModal } : null}
+              onClose={onLimparErro}
+            />
             {/* Seletor de Tipo (Despesa ou Receita) */}
             <div className="type-toggle-group">
               <button

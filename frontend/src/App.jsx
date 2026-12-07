@@ -6,6 +6,7 @@ import Header from './components/Header';
 import NavTabs from './components/NavTabs';
 import CategoriaModal from './components/CategoriaModal';
 import MovimentacaoModal from './components/MovimentacaoModal';
+import ConfirmModal from './components/ConfirmModal';
 import DashboardPage from './pages/DashboardPage';
 import MovimentacoesPage from './pages/MovimentacoesPage';
 import CategoriasPage from './pages/CategoriasPage';
@@ -32,6 +33,17 @@ function App() {
 
   // Estados de Feedback (Alertas na interface)
   const [feedbackMensagem, setFeedbackMensagem] = useState(null);
+  const [erroModalCategoria, setErroModalCategoria] = useState(null);
+  const [erroModalMovimentacao, setErroModalMovimentacao] = useState(null);
+
+  // Estado do Modal de Confirmação
+  const [confirmacaoModal, setConfirmacaoModal] = useState({
+    aberto: false,
+    titulo: '',
+    mensagem: '',
+    onConfirm: null,
+  });
+  const [executandoConfirmacao, setExecutandoConfirmacao] = useState(false);
 
   // Estados de Gerenciamento de Categorias
   const [filtroTipoCategoria, setFiltroTipoCategoria] = useState('TODOS');
@@ -123,6 +135,7 @@ function App() {
 
   const abrirModalNovaCategoria = () => {
     setCategoriaEmEdicao(null);
+    setErroModalCategoria(null);
     setFormCategoria({
       nome: '',
       tipo: 'DESPESA',
@@ -133,6 +146,7 @@ function App() {
 
   const abrirModalEditarCategoria = (cat) => {
     setCategoriaEmEdicao(cat);
+    setErroModalCategoria(null);
     setFormCategoria({
       nome: cat.nome,
       tipo: cat.tipo,
@@ -144,12 +158,14 @@ function App() {
   const fecharModalCategoria = () => {
     setModalCategoriaAberto(false);
     setCategoriaEmEdicao(null);
+    setErroModalCategoria(null);
   };
 
   const handleSalvarCategoria = async (e) => {
     e.preventDefault();
+    setErroModalCategoria(null);
     if (!formCategoria.nome.trim()) {
-      exibirFeedback('error', 'O nome da categoria é obrigatório.');
+      setErroModalCategoria('O nome da categoria é obrigatório.');
       return;
     }
 
@@ -180,26 +196,37 @@ function App() {
       fecharModalCategoria();
       carregarDados();
     } catch (err) {
-      exibirFeedback('error', err.message || 'Falha ao salvar a categoria.');
+      setErroModalCategoria(err.message || 'Falha ao salvar a categoria.');
     } finally {
       setSalvandoCategoria(false);
     }
   };
 
-  const handleExcluirCategoria = async (cat) => {
-    const confirmar = window.confirm(
-      `Deseja realmente excluir a categoria "${cat.nome}"?`
-    );
-    if (!confirmar) return;
+  const fecharConfirmacaoModal = () => {
+    if (executandoConfirmacao) return;
+    setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+  };
 
-    try {
-      await categoriaService.excluir(cat.id);
-      setCategorias((anteriores) => anteriores.filter((c) => c.id !== cat.id));
-      exibirFeedback('success', `Categoria "${cat.nome}" excluída com sucesso!`);
-      carregarDados();
-    } catch (err) {
-      exibirFeedback('error', err.message);
-    }
+  const handleExcluirCategoria = (cat) => {
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Excluir Categoria',
+      mensagem: `Deseja realmente excluir a categoria "${cat.nome}"?`,
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        try {
+          await categoriaService.excluir(cat.id);
+          setCategorias((anteriores) => anteriores.filter((c) => c.id !== cat.id));
+          exibirFeedback('success', `Categoria "${cat.nome}" excluída com sucesso!`);
+          carregarDados();
+        } catch (err) {
+          exibirFeedback('error', err.message);
+        } finally {
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+        }
+      },
+    });
   };
 
   const categoriasFiltradas = categorias.filter((c) => {
@@ -211,6 +238,7 @@ function App() {
 
   const abrirModalNovaMovimentacao = () => {
     setMovimentacaoEmEdicao(null);
+    setErroModalMovimentacao(null);
     const primeiraDespesa = categorias.find((c) => c.tipo === 'DESPESA');
     setFormMovimentacao({
       descricao: '',
@@ -224,6 +252,7 @@ function App() {
 
   const abrirModalEditarMovimentacao = (mov) => {
     setMovimentacaoEmEdicao(mov);
+    setErroModalMovimentacao(null);
     setFormMovimentacao({
       descricao: mov.descricao,
       valor: String(mov.valor),
@@ -237,6 +266,7 @@ function App() {
   const fecharModalMovimentacao = () => {
     setModalMovimentacaoAberto(false);
     setMovimentacaoEmEdicao(null);
+    setErroModalMovimentacao(null);
   };
 
   // Ao trocar o tipo no modal, ajusta automaticamente a categoria para uma compatível
@@ -259,24 +289,25 @@ function App() {
 
   const handleSalvarMovimentacao = async (e) => {
     e.preventDefault();
+    setErroModalMovimentacao(null);
     if (!formMovimentacao.descricao.trim()) {
-      exibirFeedback('error', 'A descrição do lançamento é obrigatória.');
+      setErroModalMovimentacao('A descrição do lançamento é obrigatória.');
       return;
     }
 
     const valorNum = parseFloat(formMovimentacao.valor);
     if (isNaN(valorNum) || valorNum <= 0) {
-      exibirFeedback('error', 'O valor deve ser um número maior que zero.');
+      setErroModalMovimentacao('O valor deve ser um número maior que zero.');
       return;
     }
 
     if (!formMovimentacao.data) {
-      exibirFeedback('error', 'A data é obrigatória.');
+      setErroModalMovimentacao('A data é obrigatória.');
       return;
     }
 
     if (!formMovimentacao.categoriaId) {
-      exibirFeedback('error', 'Selecione uma categoria compatível.');
+      setErroModalMovimentacao('Selecione uma categoria compatível.');
       return;
     }
 
@@ -305,26 +336,32 @@ function App() {
       fecharModalMovimentacao();
       carregarDados();
     } catch (err) {
-      exibirFeedback('error', err.message || 'Falha ao salvar o lançamento.');
+      setErroModalMovimentacao(err.message || 'Falha ao salvar o lançamento.');
     } finally {
       setSalvandoMovimentacao(false);
     }
   };
 
-  const handleExcluirMovimentacao = async (mov) => {
-    const confirmar = window.confirm(
-      `Deseja realmente excluir o lançamento "${mov.descricao}" de ${formatarMoeda(mov.valor)}?`
-    );
-    if (!confirmar) return;
-
-    try {
-      await movimentacaoService.excluir(mov.id);
-      setMovimentacoes((anteriores) => anteriores.filter((m) => m.id !== mov.id));
-      exibirFeedback('success', `Lançamento "${mov.descricao}" excluído com sucesso!`);
-      carregarDados();
-    } catch (err) {
-      exibirFeedback('error', err.message || 'Falha ao excluir lançamento.');
-    }
+  const handleExcluirMovimentacao = (mov) => {
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Excluir Lançamento',
+      mensagem: `Deseja realmente excluir o lançamento "${mov.descricao}" de ${formatarMoeda(mov.valor)}?`,
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        try {
+          await movimentacaoService.excluir(mov.id);
+          setMovimentacoes((anteriores) => anteriores.filter((m) => m.id !== mov.id));
+          exibirFeedback('success', `Lançamento "${mov.descricao}" excluído com sucesso!`);
+          carregarDados();
+        } catch (err) {
+          exibirFeedback('error', err.message || 'Falha ao excluir lançamento.');
+        } finally {
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+        }
+      },
+    });
   };
 
   const limparFiltrosMovimentacao = () => {
@@ -464,6 +501,8 @@ function App() {
         onClose={fecharModalCategoria}
         onSubmit={handleSalvarCategoria}
         salvando={salvandoCategoria}
+        erroModal={erroModalCategoria}
+        onLimparErro={() => setErroModalCategoria(null)}
       />
 
       <MovimentacaoModal
@@ -476,6 +515,18 @@ function App() {
         onClose={fecharModalMovimentacao}
         onSubmit={handleSalvarMovimentacao}
         salvando={salvandoMovimentacao}
+        erroModal={erroModalMovimentacao}
+        onLimparErro={() => setErroModalMovimentacao(null)}
+      />
+
+      <ConfirmModal
+        aberto={confirmacaoModal.aberto}
+        titulo={confirmacaoModal.titulo}
+        mensagem={confirmacaoModal.mensagem}
+        textoConfirmar="Excluir"
+        onConfirm={confirmacaoModal.onConfirm}
+        onCancel={fecharConfirmacaoModal}
+        processando={executandoConfirmacao}
       />
 
       {/* 4. Rodapé */}

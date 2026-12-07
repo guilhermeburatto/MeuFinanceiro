@@ -1675,5 +1675,10 @@ select,
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Alertas exibidos dentro de modais não precisam de margem inferior extra */
+.modal-body .feedback-alert {
+  margin-bottom: 0;
+}
+
 
 

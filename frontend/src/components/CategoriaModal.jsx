@@ -1,4 +1,5 @@
 import { Tags, X } from 'lucide-react';
+import FeedbackAlert from './FeedbackAlert';
 import { PALETA_CORES } from '../utils/formatters';
 
 /**
@@ -12,6 +13,8 @@ export default function CategoriaModal({
   onClose,
   onSubmit,
   salvando,
+  erroModal,
+  onLimparErro,
 }) {
   if (!aberto) return null;
 
@@ -34,6 +37,10 @@ export default function CategoriaModal({
 
         <form onSubmit={onSubmit}>
           <div className="modal-body">
+            <FeedbackAlert
+              mensagem={erroModal ? { tipo: 'error', texto: erroModal } : null}
+              onClose={onLimparErro}
+            />
             <div className="form-group">
               <label htmlFor="cat-nome">Nome da Categoria *</label>
               <input

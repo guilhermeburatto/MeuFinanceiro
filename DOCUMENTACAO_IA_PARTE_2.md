@@ -129,3 +129,32 @@ Perfeito, vamos iniciar a parte 7.1
 ### 4.4. Decisões de Engenharia
 * **Separação entre `pages/`, `components/` e `utils/`:** Prepara o projeto de forma limpa para receber `contexts/` (`ThemeContext`, `AuthContext`) e novas páginas (`LoginPage`, `CartoesPage`) nas próximas etapas sem inflar o `App.jsx`.
 
+---
+
+## 5. Etapa 7 - Parte 7.2: Modal de Confirmação Customizado e Alertas Internos
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 7 - Parte 7.2 (Executada por Jeferson / Jeff)
+
+### 5.1. Problema / Requisito Trabalhado
+As ações de exclusão ainda dependiam de `window.confirm()`, que bloqueia a thread do navegador e não segue o visual do sistema (especialmente para o futuro Modo Escuro). Além disso, erros ao salvar dentro dos modais eram exibidos atrás do overlay, dificultando a visualização imediata pelo usuário.
+
+### 5.2. Texto Exato dos Prompts Utilizados
+```text
+Ok, passamos para etapa 7.2
+```
+
+### 5.3. Refinamentos e Ações Executadas
+1. **Criação de `frontend/src/components/ConfirmModal.jsx`:**
+   - Modal estilizado com ícone de alerta, título, mensagem descritiva, botão Cancelar e botão de confirmação (`btn-danger`) com estado de carregamento.
+2. **Substituição de `window.confirm()` em `App.jsx`:**
+   - `handleExcluirCategoria` e `handleExcluirMovimentacao` agora acionam o `ConfirmModal`.
+3. **Alertas Internos nos Modais:**
+   - Adição dos estados `erroModalCategoria` e `erroModalMovimentacao` no `App.jsx`, renderizando `FeedbackAlert` dentro de `CategoriaModal.jsx` e `MovimentacaoModal.jsx`.
+   - Ajuste de margem em `.modal-body .feedback-alert` no `index.css`.
+4. **Validação de Build:** `npm.cmd run build` executado com sucesso (2.439 módulos transformados em 590ms, 0 erros).
+
+### 5.4. Decisões de Engenharia
+* **Feedback Contextual Dentro do Modal:** Exibir o erro no topo de `.modal-body` garante que o usuário veja imediatamente o motivo da falha (ex: campo inválido ou erro da API) sem precisar fechar o formulário.
+
+

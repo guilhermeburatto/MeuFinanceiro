@@ -40,9 +40,11 @@
     - `frontend/src/pages/`: `DashboardPage.jsx`, `MovimentacoesPage.jsx`, `CategoriasPage.jsx`.
   - Build validado via `npm.cmd run build` sem erros.
   - *Commit:* `refactor: modularizar componentes e paginas do frontend`
-* **Parte 7.2 — Modal de Confirmação e Erros Internos:**
-  - Substituir os `window.confirm()` nativos por um componente `ConfirmModal` estilizado e exibir erros de validação/API dentro dos próprios modais abertos.
-  - *Commit sugerido:* `feat: adicionar modal de confirmacao customizado e alertas internos`
+* **✅ Parte 7.2 — Modal de Confirmação e Erros Internos (CONCLUÍDA):**
+  - Criação do componente `ConfirmModal.jsx` substituindo todos os `window.confirm()` nativos na exclusão de categorias e movimentações.
+  - Exibição de erros de validação e API diretamente dentro de `CategoriaModal.jsx` e `MovimentacaoModal.jsx` via `FeedbackAlert`.
+  - Build validado via `npm.cmd run build` sem erros.
+  - *Commit:* `feat: adicionar modal de confirmacao customizado e alertas internos`
 * **Parte 7.3 — Seletor Rápido de Período no Dashboard:**
   - Conectar o Dashboard ao filtro de período (`dataInicio` e `dataFim`) que já existe no backend, com navegação rápida por mês/ano (`< Dezembro 2026 >`).
   - *Commit sugerido:* `feat: adicionar seletor de mes e ano no dashboard`
