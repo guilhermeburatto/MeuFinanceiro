@@ -1,5 +1,6 @@
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Target } from 'lucide-react';
 import FeedbackAlert from '../components/FeedbackAlert';
+import { formatarMoeda } from '../utils/formatters';
 
 /**
  * Aba de gerenciamento interativo de categorias financeiras.
@@ -73,9 +74,17 @@ export default function CategoriasPage({
                   <span style={{ fontWeight: 600, fontSize: '0.9rem', display: 'block' }}>
                     {cat.nome}
                   </span>
-                  <span className={`cat-type ${cat.tipo}`} style={{ marginTop: '0.2rem', display: 'inline-block' }}>
-                    {cat.tipo}
-                  </span>
+                  <div className="cat-card-badges">
+                    <span className={`cat-type ${cat.tipo}`}>
+                      {cat.tipo}
+                    </span>
+                    {cat.tipo === 'DESPESA' && Number(cat.metaMensal) > 0 && (
+                      <span className="cat-meta-badge" title="Meta mensal configurada">
+                        <Target size={11} />
+                        Meta: {formatarMoeda(Number(cat.metaMensal))}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 

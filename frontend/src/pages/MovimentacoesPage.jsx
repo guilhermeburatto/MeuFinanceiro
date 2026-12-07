@@ -5,6 +5,7 @@ import {
   RotateCcw,
   TrendingUp,
   TrendingDown,
+  Download,
 } from 'lucide-react';
 import FeedbackAlert from '../components/FeedbackAlert';
 import { formatarMoeda, formatarData } from '../utils/formatters';
@@ -31,6 +32,7 @@ export default function MovimentacoesPage({
   onNovaMovimentacao,
   onEditarMovimentacao,
   onExcluirMovimentacao,
+  onExportarCsv,
   feedbackMensagem,
   onFecharFeedback,
 }) {
@@ -49,14 +51,31 @@ export default function MovimentacoesPage({
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={onNovaMovimentacao}
-        >
-          <Plus size={18} />
-          Novo Lançamento
-        </button>
+        <div className="mov-toolbar-actions">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onExportarCsv}
+            disabled={movimentacoesFiltradas.length === 0}
+            title={
+              movimentacoesFiltradas.length === 0
+                ? 'Sem lançamentos para exportar'
+                : 'Baixar extrato filtrado em formato CSV (Excel)'
+            }
+          >
+            <Download size={16} />
+            Exportar CSV
+          </button>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onNovaMovimentacao}
+          >
+            <Plus size={18} />
+            Novo Lançamento
+          </button>
+        </div>
       </div>
 
       {/* Barra de Filtros Avançados */}

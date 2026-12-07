@@ -163,9 +163,13 @@
   - Renderização do gráfico comparativo de barras agrupadas (`BarChart` do Recharts) no `DashboardPage.jsx` com cores semânticas (`--success` e `--danger`), tooltip em BRL, adaptação automática ao Modo Escuro e layout responsivo mobile.
   - Endpoint testado via script automatizado e build do Vite validado (`551ms`, 0 erros).
   - *Commit:* `feat: adicionar grafico de evolucao mensal no dashboard`
-* **Parte 11.2 — Metas por Categoria e Exportação CSV:**
-  - Definição de teto mensal por categoria com barra de progresso e botão de exportar extrato filtrado em CSV.
-  - *Commit sugerido:* `feat: implementar metas de gastos por categoria e exportacao csv`
+* **✅ Parte 11.2 — Metas por Categoria e Exportação CSV (CONCLUÍDA):**
+  - Adição do campo opcional `metaMensal` (`meta_mensal Decimal(10,2)`) no `model Categoria` e aplicação da migração `20261207200120_add_meta_mensal_categoria`.
+  - Atualização de `categoriaController.js` (validação positiva para categorias `DESPESA`) e `dashboardController.js` (cálculo de `metasPorCategoria` com `gastoAtual`, `restante`, `percentual` e `status: ok | atencao | excedida`).
+  - Atualização de `CategoriaModal.jsx`, `CategoriasPage.jsx` e `DashboardPage.jsx` exibindo badges de meta e cards com barra de progresso semântica (verde / âmbar ≥ 80% / vermelho > 100%).
+  - Criação de `frontend/src/utils/exportCsv.js` (UTF-8 com BOM `\uFEFF` e separador `;` compatível com Excel PT-BR) e botão **Exportar CSV** em `MovimentacoesPage.jsx` respeitando os filtros ativos.
+  - Teste automatizado de metas na API e build do Vite (`533ms`, 0 erros) aprovados.
+  - *Commit:* `feat: implementar metas de gastos por categoria e exportacao csv`
 * **Parte 11.3 — Testes Integrados e Revisão Final:**
   - Bateria de testes ponta a ponta (multi-usuário, cartões, modo escuro e responsividade mobile) e atualização final da documentação.
   - *Commit sugerido:* `docs: concluir testes e documentacao da parte 2`

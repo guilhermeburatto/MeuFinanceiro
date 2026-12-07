@@ -105,6 +105,39 @@ export const obterResumo = async (req, res) => {
     // Seleciona as últimas 5 movimentações do período para exibição rápida
     const ultimasMovimentacoes = movimentacoes.slice(0, 5);
 
+    // Consulta categorias de DESPESA que possuem meta mensal configurada
+    const categoriasComMeta = await prisma.categoria.findMany({
+      where: {
+        usuarioId: req.usuarioId,
+        tipo: 'DESPESA',
+        metaMensal: { not: null }
+      },
+      orderBy: { nome: 'asc' }
+    });
+
+    const metasPorCategoria = categoriasComMeta
+      .map((cat) => {
+        const metaMensal = Number(cat.metaMensal);
+        const gastoAtual = Number((mapaDespesasPorCategoria[cat.id]?.total || 0).toFixed(2));
+        const restante = Number((metaMensal - gastoAtual).toFixed(2));
+        const percentual = metaMensal > 0 ? Number(((gastoAtual / metaMensal) * 100).toFixed(1)) : 0;
+        let status = 'ok';
+        if (percentual > 100) status = 'excedida';
+        else if (percentual >= 80) status = 'atencao';
+
+        return {
+          categoriaId: cat.id,
+          nome: cat.nome,
+          cor: cat.cor || '#E53E3E',
+          metaMensal,
+          gastoAtual,
+          restante,
+          percentual,
+          status
+        };
+      })
+      .sort((a, b) => b.percentual - a.percentual);
+
     return res.json({
       periodo: {
         dataInicio: dataInicio || null,
@@ -122,6 +155,7 @@ export const obterResumo = async (req, res) => {
       saldo,
       despesasPorCategoria,
       receitasPorCategoria,
+      metasPorCategoria,
       ultimasMovimentacoes,
       movimentacoesRecentes: ultimasMovimentacoes
     });

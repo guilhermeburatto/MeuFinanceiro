@@ -64,20 +64,42 @@ export default function CategoriaModal({
                 value={formCategoria.tipo}
                 onChange={(e) => {
                   const novoTipo = e.target.value;
-                  onChangeForm({
-                    ...formCategoria,
-                    tipo: novoTipo,
-                    cor:
-                      novoTipo === 'RECEITA' && formCategoria.cor === '#E53E3E'
-                        ? '#38A169'
-                        : formCategoria.cor,
-                  });
-                }}
-              >
-                <option value="DESPESA">Despesa (gastos/saídas)</option>
-                <option value="RECEITA">Receita (ganhos/entradas)</option>
-              </select>
-            </div>
+                    onChangeForm({
+                      ...formCategoria,
+                      tipo: novoTipo,
+                      cor:
+                        novoTipo === 'RECEITA' && formCategoria.cor === '#E53E3E'
+                          ? '#38A169'
+                          : formCategoria.cor,
+                      metaMensal: novoTipo === 'RECEITA' ? '' : formCategoria.metaMensal,
+                    });
+                  }}
+                >
+                  <option value="DESPESA">Despesa (gastos/saídas)</option>
+                  <option value="RECEITA">Receita (ganhos/entradas)</option>
+                </select>
+              </div>
+
+              {formCategoria.tipo === 'DESPESA' && (
+                <div className="form-group">
+                  <label htmlFor="cat-meta">Meta Mensal de Gastos (R$) — opcional</label>
+                  <input
+                    id="cat-meta"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    className="form-control"
+                    placeholder="Ex: 800,00 (deixe vazio sem teto)"
+                    value={formCategoria.metaMensal ?? ''}
+                    onChange={(e) =>
+                      onChangeForm({ ...formCategoria, metaMensal: e.target.value })
+                    }
+                  />
+                  <small style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                    Defina um teto mensal para acompanhar alertas visuais no Dashboard.
+                  </small>
+                </div>
+              )}
 
             <div className="form-group">
               <label>Cor de Identificação</label>

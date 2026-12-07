@@ -54,7 +54,7 @@ export const buscarPorId = async (req, res) => {
 // Cria uma nova categoria vinculada ao usuário autenticado
 export const criar = async (req, res) => {
   try {
-    const { nome, tipo, cor } = req.body;
+    const { nome, tipo, cor, metaMensal } = req.body;
 
     // Validações de campos obrigatórios
     if (!nome || typeof nome !== 'string' || nome.trim() === '') {
@@ -64,6 +64,7 @@ export const criar = async (req, res) => {
     if (!tipo || !['RECEITA', 'DESPESA'].includes(tipo.toUpperCase())) {
       return res.status(400).json({ erro: 'O campo tipo é obrigatório e deve ser RECEITA ou DESPESA.' });
     }
+    const tipoNormalizado = tipo.toUpperCase();
 
     // Validação opcional de formato de cor hexadecimal (ex: #FFFFFF)
     let corFormatada = cor;
@@ -75,11 +76,22 @@ export const criar = async (req, res) => {
       corFormatada = cor.toUpperCase();
     }
 
+    // Validação opcional da meta mensal (apenas para categorias de DESPESA)
+    let metaFormatada = null;
+    if (tipoNormalizado === 'DESPESA' && metaMensal !== undefined && metaMensal !== null && metaMensal !== '') {
+      const metaNum = parseFloat(metaMensal);
+      if (isNaN(metaNum) || metaNum <= 0) {
+        return res.status(400).json({ erro: 'A meta mensal deve ser um valor maior que zero.' });
+      }
+      metaFormatada = Number(metaNum.toFixed(2));
+    }
+
     const novaCategoria = await prisma.categoria.create({
       data: {
         nome: nome.trim(),
-        tipo: tipo.toUpperCase(),
+        tipo: tipoNormalizado,
         cor: corFormatada || null,
+        metaMensal: metaFormatada,
         usuarioId: req.usuarioId
       }
     });
@@ -99,7 +111,7 @@ export const atualizar = async (req, res) => {
       return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    const { nome, tipo, cor } = req.body;
+    const { nome, tipo, cor, metaMensal } = req.body;
 
     // Verifica se a categoria existe e pertence ao usuário logado
     const categoriaExistente = await prisma.categoria.findFirst({
@@ -119,11 +131,13 @@ export const atualizar = async (req, res) => {
       dadosAtualizacao.nome = nome.trim();
     }
 
+    let tipoFinal = categoriaExistente.tipo;
     if (tipo !== undefined) {
       const tipoNormalizado = tipo.toUpperCase();
       if (!['RECEITA', 'DESPESA'].includes(tipoNormalizado)) {
         return res.status(400).json({ erro: 'O tipo deve ser RECEITA ou DESPESA.' });
       }
+      tipoFinal = tipoNormalizado;
       dadosAtualizacao.tipo = tipoNormalizado;
     }
 
@@ -136,6 +150,20 @@ export const atualizar = async (req, res) => {
         dadosAtualizacao.cor = cor.toUpperCase();
       } else {
         dadosAtualizacao.cor = null;
+      }
+    }
+
+    if (tipoFinal === 'RECEITA') {
+      dadosAtualizacao.metaMensal = null;
+    } else if (metaMensal !== undefined) {
+      if (metaMensal === null || metaMensal === '') {
+        dadosAtualizacao.metaMensal = null;
+      } else {
+        const metaNum = parseFloat(metaMensal);
+        if (isNaN(metaNum) || metaNum <= 0) {
+          return res.status(400).json({ erro: 'A meta mensal deve ser um valor maior que zero.' });
+        }
+        dadosAtualizacao.metaMensal = Number(metaNum.toFixed(2));
       }
     }
 

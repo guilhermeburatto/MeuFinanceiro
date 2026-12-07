@@ -6,6 +6,7 @@ import {
   RefreshCw,
   PieChart as ChartPieIcon,
   BarChart3,
+  Target,
   ChevronLeft,
   ChevronRight,
   Calendar,
@@ -337,6 +338,72 @@ export default function DashboardPage({
           )}
         </div>
       </div>
+
+      {/* Metas de Gastos por Categoria (Etapa 11.2) */}
+      {resumo.metasPorCategoria && resumo.metasPorCategoria.length > 0 && (
+        <div className="panel-card goals-panel">
+          <div className="panel-header">
+            <h3>
+              <Target size={18} color="var(--primary)" />
+              Metas de Gastos por Categoria
+            </h3>
+            <span className="evolution-subtitle">
+              {modoTodos
+                ? 'Comparado ao acumulado'
+                : formatarMesAno(periodoDashboard.ano, periodoDashboard.mes)}
+            </span>
+          </div>
+
+          <div className="goals-grid">
+            {resumo.metasPorCategoria.map((meta) => {
+              const barraLargura = Math.min(100, meta.percentual);
+              const textoStatus =
+                meta.status === 'excedida'
+                  ? 'Excedida'
+                  : meta.status === 'atencao'
+                  ? 'Atenção'
+                  : 'Dentro da meta';
+
+              return (
+                <div key={meta.categoriaId} className={`goal-card status-${meta.status}`}>
+                  <div className="goal-card-top">
+                    <span className="category-label">
+                      <span
+                        className="color-dot"
+                        style={{ backgroundColor: meta.cor || 'var(--primary)' }}
+                      ></span>
+                      {meta.nome}
+                    </span>
+                    <span className={`goal-status-badge ${meta.status}`}>{textoStatus}</span>
+                  </div>
+
+                  <div className="goal-values-row">
+                    <strong>{formatarMoeda(meta.gastoAtual)}</strong>
+                    <span>de {formatarMoeda(meta.metaMensal)} ({meta.percentual}%)</span>
+                  </div>
+
+                  <div className="progress-track goal-progress">
+                    <div
+                      className={`progress-fill goal-bar-${meta.status}`}
+                      style={{ width: `${barraLargura}%` }}
+                    ></div>
+                  </div>
+
+                  <div className="goal-footer-note">
+                    {meta.restante >= 0 ? (
+                      <span>Restam {formatarMoeda(meta.restante)} disponíveis</span>
+                    ) : (
+                      <span className="goal-over-text">
+                        Ultrapassou em {formatarMoeda(Math.abs(meta.restante))}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Gráfico de Evolução Mensal (Receitas x Despesas - Últimos 6 Meses) */}
       <div className="panel-card evolution-panel">

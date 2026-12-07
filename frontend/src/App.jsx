@@ -8,6 +8,7 @@ import {
   cartaoService,
 } from './services/api';
 import { formatarMoeda, obterIntervaloMes, formatarMesAno } from './utils/formatters';
+import { exportarMovimentacoesCsv } from './utils/exportCsv';
 import { useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import NavTabs from './components/NavTabs';
@@ -30,6 +31,7 @@ const RESUMO_INICIAL = {
   saldo: 0,
   despesasPorCategoria: [],
   receitasPorCategoria: [],
+  metasPorCategoria: [],
   movimentacoesRecentes: [],
 };
 
@@ -115,6 +117,7 @@ function App() {
     nome: '',
     tipo: 'DESPESA',
     cor: '#E53E3E',
+    metaMensal: '',
   });
   const [salvandoCategoria, setSalvandoCategoria] = useState(false);
 
@@ -166,6 +169,7 @@ function App() {
           saldo: resumoRes.saldo ?? resumoRes.totais?.saldo ?? 0,
           despesasPorCategoria: resumoRes.despesasPorCategoria || [],
           receitasPorCategoria: resumoRes.receitasPorCategoria || [],
+          metasPorCategoria: resumoRes.metasPorCategoria || [],
           movimentacoesRecentes: resumoRes.movimentacoesRecentes ?? resumoRes.ultimasMovimentacoes ?? [],
         });
       }
@@ -263,6 +267,7 @@ function App() {
           saldo: resumoRes.saldo ?? resumoRes.totais?.saldo ?? 0,
           despesasPorCategoria: resumoRes.despesasPorCategoria || [],
           receitasPorCategoria: resumoRes.receitasPorCategoria || [],
+          metasPorCategoria: resumoRes.metasPorCategoria || [],
           movimentacoesRecentes: resumoRes.movimentacoesRecentes ?? resumoRes.ultimasMovimentacoes ?? [],
         });
       }
@@ -350,6 +355,7 @@ function App() {
       nome: '',
       tipo: 'DESPESA',
       cor: '#E53E3E',
+      metaMensal: '',
     });
     setModalCategoriaAberto(true);
   };
@@ -361,6 +367,7 @@ function App() {
       nome: cat.nome,
       tipo: cat.tipo,
       cor: cat.cor || (cat.tipo === 'RECEITA' ? '#38A169' : '#E53E3E'),
+      metaMensal: cat.metaMensal !== null && cat.metaMensal !== undefined ? String(cat.metaMensal) : '',
     });
     setModalCategoriaAberto(true);
   };
@@ -381,11 +388,17 @@ function App() {
 
     setSalvandoCategoria(true);
     try {
+      const metaMensalPayload =
+        formCategoria.tipo === 'DESPESA' && formCategoria.metaMensal !== ''
+          ? parseFloat(formCategoria.metaMensal)
+          : null;
+
       if (categoriaEmEdicao) {
         const atualizada = await categoriaService.atualizar(categoriaEmEdicao.id, {
           nome: formCategoria.nome.trim(),
           tipo: formCategoria.tipo,
           cor: formCategoria.cor,
+          metaMensal: metaMensalPayload,
         });
 
         setCategorias((anteriores) =>
@@ -397,6 +410,7 @@ function App() {
           nome: formCategoria.nome.trim(),
           tipo: formCategoria.tipo,
           cor: formCategoria.cor,
+          metaMensal: metaMensalPayload,
         });
 
         setCategorias((anteriores) => [...anteriores, nova].sort((a, b) => a.nome.localeCompare(b.nome)));
@@ -1002,6 +1016,15 @@ function App() {
             onNovaMovimentacao={abrirModalNovaMovimentacao}
             onEditarMovimentacao={abrirModalEditarMovimentacao}
             onExcluirMovimentacao={handleExcluirMovimentacao}
+            onExportarCsv={() => {
+              const ok = exportarMovimentacoesCsv(movimentacoesFiltradas);
+              if (ok) {
+                exibirFeedback(
+                  'success',
+                  `Extrato exportado com sucesso (${movimentacoesFiltradas.length} lançamento(s))!`
+                );
+              }
+            }}
             feedbackMensagem={feedbackMensagem}
             onFecharFeedback={() => setFeedbackMensagem(null)}
           />

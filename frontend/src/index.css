@@ -2525,3 +2525,145 @@ select,
     height: 230px;
   }
 }
+
+/* ==========================================================================
+   ETAPA 11.2: METAS POR CATEGORIA E EXPORTAÇÃO CSV
+   ========================================================================== */
+
+.mov-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.cat-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.cat-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--primary-light);
+  color: var(--primary-text);
+}
+
+.goals-panel {
+  margin-top: 1.25rem;
+}
+
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.goal-card {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.goal-card.status-excedida {
+  border-color: var(--danger-border);
+}
+
+.goal-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goal-status-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-full);
+}
+
+.goal-status-badge.ok {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.goal-status-badge.atencao {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+}
+
+.goal-status-badge.excedida {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.goal-values-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.goal-values-row strong {
+  font-size: 1.05rem;
+  color: var(--text-main);
+}
+
+.goal-progress {
+  height: 8px;
+  background-color: var(--bg-card);
+}
+
+.goal-bar-ok {
+  background-color: var(--success);
+}
+
+.goal-bar-atencao {
+  background-color: var(--warning);
+}
+
+.goal-bar-excedida {
+  background-color: var(--danger);
+}
+
+.goal-footer-note {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.goal-over-text {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .mov-toolbar-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mov-toolbar-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .goals-grid {
+    grid-template-columns: 1fr;
+  }
+}

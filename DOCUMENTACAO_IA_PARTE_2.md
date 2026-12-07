@@ -564,3 +564,39 @@ Simm bora fazer
 ### 17.4. Decisões de Engenharia
 * **Preenchimento de Meses Sem Movimento no Backend:** Garantir a série temporal contínua na API simplifica o componente React e impede que o gráfico distorça o espaçamento entre meses quando o usuário não teve lançamentos em algum mês intermediário.
 * **Formatação Compacta no Eixo Y (`R$ 1.5k`):** Evita que valores altos ocupem excesso de largura horizontal em telas de smartphones.
+
+---
+
+## 18. Etapa 11 - Parte 11.2: Metas de Gastos por Categoria e Exportação de Extrato em CSV
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 11 - Parte 11.2 (Executada por Guilherme Buratto)
+
+### 18.1. Problema / Requisito Trabalhado
+Permitir que o usuário defina tetos mensais de gastos em categorias de despesa com acompanhamento visual automático no Dashboard (alertando quando se aproxima ou ultrapassa o orçamento) e oferecer exportação do extrato filtrado de movimentações em formato `.csv` compatível com planilhas (Excel/Google Sheets).
+
+### 18.2. Texto Exato dos Prompts Utilizados
+```text
+vamos, ja fechei os terminais
+```
+*(Autorização do estudante para avançar para a Parte 11.2 após encerrar os servidores locais)*
+
+### 18.3. Refinamentos e Ações Executadas
+1. **Modelagem e Migração Prisma (`schema.prisma`):**
+   - Inclusão da coluna opcional `metaMensal Decimal? @map("meta_mensal") @db.Decimal(10, 2)` em `Categoria`.
+   - Geração e aplicação da migração `20261207200120_add_meta_mensal_categoria` e regeneração do Prisma Client (`90ms`).
+2. **Backend (`categoriaController.js` e `dashboardController.js`):**
+   - Validação opcional de `metaMensal > 0` apenas para categorias `DESPESA` (categorias `RECEITA` mantêm `null`).
+   - Cálculo de `metasPorCategoria` no `obterResumo` cruzando todas as categorias com meta configurada com o gasto real no período selecionado, classificando em `ok` (< 80%), `atencao` (80%–100%) e `excedida` (> 100%).
+3. **Frontend — Metas e Exportação CSV:**
+   - `CategoriaModal.jsx`: campo opcional de meta mensal para categorias de `DESPESA`.
+   - `CategoriasPage.jsx`: badge `Meta: R$ ...` nos cards configurados.
+   - `DashboardPage.jsx`: painel **Metas de Gastos por Categoria** com barras de progresso semânticas, percentual e valor restante ou excedido.
+   - `frontend/src/utils/exportCsv.js` e `MovimentacoesPage.jsx`: geração de arquivo `meufinanceiro-extrato-YYYY-MM-DD.csv` no cliente respeitando os filtros ativos na tela, utilizando BOM UTF-8 (`\uFEFF`), separador `;` e vírgula decimal para abertura imediata sem quebra de acentos no Excel em português.
+4. **Validação:**
+   - Teste automatizado confirmando criação de meta, alerta `atencao` (90%) e `excedida` (120%) no endpoint `/api/dashboard/resumo`.
+   - Build de produção do Vite aprovado (`533ms`, 0 erros).
+
+### 18.4. Decisões de Engenharia
+* **BOM UTF-8 (`\uFEFF`) e Separador Ponto-e-Vírgula (`;`):** O Microsoft Excel em português do Brasil usa `;` como delimitador padrão de colunas e exige o BOM UTF-8 para reconhecer acentos como `ç`, `ã` e `á` ao abrir o arquivo com duplo clique.
+* **Exportação Respeitando os Filtros Ativos:** Exportar `movimentacoesFiltradas` permite ao usuário gerar relatórios sob medida (ex: apenas despesas de Alimentação de um mês específico) sem precisar editar a planilha depois.
