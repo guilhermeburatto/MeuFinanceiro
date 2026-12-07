@@ -600,3 +600,34 @@ vamos, ja fechei os terminais
 ### 18.4. Decisões de Engenharia
 * **BOM UTF-8 (`\uFEFF`) e Separador Ponto-e-Vírgula (`;`):** O Microsoft Excel em português do Brasil usa `;` como delimitador padrão de colunas e exige o BOM UTF-8 para reconhecer acentos como `ç`, `ã` e `á` ao abrir o arquivo com duplo clique.
 * **Exportação Respeitando os Filtros Ativos:** Exportar `movimentacoesFiltradas` permite ao usuário gerar relatórios sob medida (ex: apenas despesas de Alimentação de um mês específico) sem precisar editar a planilha depois.
+
+---
+
+## 19. Etapa 11 - Parte 11.3: Testes Integrados Ponta a Ponta e Encerramento da Parte 2 (v2.0)
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 11 - Parte 11.3 (Executada por Guilherme Buratto)
+
+### 19.1. Problema / Requisito Trabalhado
+Executar a bateria final de testes integrados cobrindo todas as funcionalidades desenvolvidas ao longo da Parte 2 (Etapas 7 a 11) em conjunto, validar o build final de produção do frontend e atualizar a documentação principal do repositório (`README.md`, `PLANO_DE_DESENVOLVIMENTO_PARTE_2.md` e `DOCUMENTACAO_IA_PARTE_2.md`) para a entrega da **Versão 2.0**.
+
+### 19.2. Texto Exato dos Prompts Utilizados
+```text
+sim senhor
+```
+*(Autorização do estudante para concluir a Parte 11.3 e encerrar a Parte 2)*
+
+### 19.3. Refinamentos e Ações Executadas
+1. **Bateria Integrada E2E da Versão 2.0:**
+   - Validação de bloqueio `401` sem cookie em todas as 6 rotas protegidas (`/auth/me`, `/categorias`, `/movimentacoes`, `/dashboard/resumo`, `/dashboard/evolucao`, `/cartoes`).
+   - Cadastro simultâneo de 2 usuários independentes confirmando criação automática das 12 categorias padrão por conta.
+   - Cenário integrado completo: configuração de meta mensal (R$ 400 em Alimentação) + lançamento de receita (R$ 3.000) e despesa (R$ 350 → alerta `87.5% atencao`) + criação de cartão (limite R$ 2.000) + compra parcelada (R$ 600 em 3x) mantendo saldo em conta intacto (`R$ 2.650`) + pagamento da fatura de dezembro (`R$ 200`) reduzindo saldo para `R$ 2.450`, liberando limite para `R$ 1.600` e refletindo imediatamente na Evolução Mensal de 6 meses (`receitas: 3000, despesas: 550, saldo: 2450`).
+   - Validação de isolamento total multi-usuário (`404` em tentativas de acesso cruzado do Usuário 2) e manutenção da trava referencial do Requisito 3.4 (`400` ao tentar excluir categoria em uso).
+   - Limpeza dos usuários temporários de teste no PostgreSQL.
+2. **Build Final do Frontend:**
+   - Execução de `npm run build` no Vite concluída em `539ms` (2.447 módulos transformados, 0 erros).
+3. **Atualização Completa do `README.md` (Versão 2.0):**
+   - Documentação atualizada abrangendo Autenticação JWT/Cookies `HttpOnly`, Modo Escuro, Cartão de Crédito/Faturas, Gráfico de Evolução de 6 meses, Metas por Categoria, Exportação CSV, credenciais da conta demo (`demo@meufinanceiro.com` / `demo1234`), estrutura de diretórios modularizada e tabela completa de todos os endpoints da API REST.
+
+### 19.4. Decisões de Engenharia
+* **Validação Integrada Antes do Fechamento:** Executar um cenário único que atravessa Autenticação → Categorias/Metas → Movimentações → Cartões/Parcelas → Pagamento de Fatura → Dashboard/Evolução garante que nenhum módulo introduziu regressões nos demais.

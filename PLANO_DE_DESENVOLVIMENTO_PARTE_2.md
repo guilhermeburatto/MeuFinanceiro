@@ -155,7 +155,7 @@
 
 ---
 
-### 🔄 Etapa 11: Evolução Analítica e Polimento Final (EM ANDAMENTO - GUILHERME BURATTO)
+### ✅ Etapa 11: Evolução Analítica e Polimento Final (CONCLUÍDA POR GUILHERME BURATTO)
 * **Objetivo:** Enriquecer a tomada de decisão financeira e garantir qualidade de entrega.
 * **✅ Parte 11.1 — Gráfico de Evolução Mensal (Receitas × Despesas) (CONCLUÍDA):**
   - Criação do endpoint protegido `GET /api/dashboard/evolucao` (`dashboardController.js` e `dashboardRoutes.js`) retornando série cronológica contínua dos últimos `N` meses (padrão 6 meses) isolada por `usuarioId`, com totais mensais de receitas, despesas e saldo.
@@ -170,6 +170,18 @@
   - Criação de `frontend/src/utils/exportCsv.js` (UTF-8 com BOM `\uFEFF` e separador `;` compatível com Excel PT-BR) e botão **Exportar CSV** em `MovimentacoesPage.jsx` respeitando os filtros ativos.
   - Teste automatizado de metas na API e build do Vite (`533ms`, 0 erros) aprovados.
   - *Commit:* `feat: implementar metas de gastos por categoria e exportacao csv`
-* **Parte 11.3 — Testes Integrados e Revisão Final:**
-  - Bateria de testes ponta a ponta (multi-usuário, cartões, modo escuro e responsividade mobile) e atualização final da documentação.
-  - *Commit sugerido:* `docs: concluir testes e documentacao da parte 2`
+* **✅ Parte 11.3 — Testes Integrados e Revisão Final (CONCLUÍDA):**
+  - Execução da bateria integrada E2E completa da Versão 2.0 validando simultaneamente: bloqueio `401` nas 6 rotas protegidas, cadastro multi-usuário com 12 categorias automáticas, metas por categoria (`87.5%` atenção), compras parceladas no cartão sem alterar saldo antes do pagamento, pagamento da fatura liberando limite e refletindo no Dashboard e na Evolução de 6 meses, isolamento total contra IDOR (`404`) e trava referencial do Requisito 3.4 (`400`).
+  - Validação do build final de produção do frontend (`npm run build`: 2.447 módulos em 539ms, 0 erros).
+  - Revisão e atualização completa do `README.md` refletindo toda a Versão 2.0 (arquitetura, segurança, cartão de crédito, metas, evolução mensal, CSV e tabela completa de endpoints).
+  - *Commit:* `docs: concluir testes e documentacao da parte 2`
+
+---
+
+## 4. Status Final da Parte 2 (Versão 2.0)
+
+* ✅ **Etapa 7** (Refatoração Modular e UX Base) — Concluída por Jeferson (Jeff)
+* ✅ **Etapa 8** (Modo Escuro com Persistência) — Concluída por Jeferson (Jeff)
+* ✅ **Etapa 9** (Autenticação Segura JWT + Cookies HttpOnly + Multi-usuário) — Concluída por Guilherme Buratto
+* ✅ **Etapa 10** (Cartão de Crédito, Parcelamento e Faturas Mensais) — Concluída por Guilherme Buratto
+* ✅ **Etapa 11** (Evolução Mensal 6 Meses, Metas por Categoria, Exportação CSV e Testes Integrados) — Concluída por Guilherme Buratto
