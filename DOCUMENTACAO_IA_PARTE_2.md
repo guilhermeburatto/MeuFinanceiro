@@ -157,4 +157,34 @@ Ok, passamos para etapa 7.2
 ### 5.4. Decisões de Engenharia
 * **Feedback Contextual Dentro do Modal:** Exibir o erro no topo de `.modal-body` garante que o usuário veja imediatamente o motivo da falha (ex: campo inválido ou erro da API) sem precisar fechar o formulário.
 
+---
+
+## 6. Etapa 7 - Parte 7.3: Seletor Rápido de Mês e Ano no Dashboard
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 7 - Parte 7.3 (Executada por Jeferson / Jeff)
+
+### 6.1. Problema / Requisito Trabalhado
+O backend (`GET /api/dashboard/resumo`) já aceitava `dataInicio` e `dataFim`, mas o Dashboard no frontend sempre consultava o resumo acumulado geral, sem permitir visualizar facilmente o balanço de um mês específico.
+
+### 6.2. Texto Exato dos Prompts Utilizados
+```text
+perfeito, podemos seguir para a parte 7.3
+```
+
+### 6.3. Refinamentos e Ações Executadas
+1. **Utilitários de Data (`frontend/src/utils/formatters.js`):**
+   - Adição de `formatarMesAno(ano, mes)` e `obterIntervaloMes(ano, mes)` calculando dinamicamente o primeiro e o último dia de cada mês no formato `YYYY-MM-DD`.
+2. **Estado e Navegação de Período (`frontend/src/App.jsx` e `DashboardPage.jsx`):**
+   - Estado `periodoDashboard` com suporte a navegação mês a mês (`< Mês Ano >`) e alternância para visualização consolidada (`Todos os períodos`).
+   - Recarga automática do resumo do Dashboard via `dashboardService.obterResumo(params)` ao mudar o período.
+3. **Estilização Responsiva (`frontend/src/index.css`):**
+   - Regras `.period-actions`, `.period-selector`, `.period-nav-btn`, `.period-current-label` e `.period-all-btn` com adaptação para telas menores (`max-width: 640px`).
+4. **Validação de Build:** `npm.cmd run build` executado com sucesso (2.439 módulos transformados em 634ms, 0 erros).
+
+### 6.4. Decisões de Engenharia
+* **Cálculo Exato do Último Dia do Mês:** `new Date(ano, mes + 1, 0).getDate()` evita erros em meses de 28, 29 (ano bissexto), 30 ou 31 dias ao enviar `dataFim` para a API.
+* **Alternância entre Mês Atual e Visão Geral:** Permite ao usuário acompanhar o mês corrente por padrão e, com um clique, alternar para o consolidado geral ou navegar para meses anteriores.
+
+
 

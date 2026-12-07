@@ -34,3 +34,39 @@ export const formatarData = (dataIso) => {
   const [ano, mes, dia] = dataLimpa.split('-');
   return `${dia}/${mes}/${ano}`;
 };
+
+const NOMES_MESES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+/**
+ * Formata mês (0-11) e ano para exibição (ex: "Dezembro 2026").
+ */
+export const formatarMesAno = (ano, mes) => {
+  const nomeMes = NOMES_MESES[mes] || '';
+  return `${nomeMes} ${ano}`;
+};
+
+/**
+ * Retorna { dataInicio, dataFim } no formato YYYY-MM-DD para o mês/ano informados.
+ */
+export const obterIntervaloMes = (ano, mes) => {
+  const mesStr = String(mes + 1).padStart(2, '0');
+  const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+  const diaFimStr = String(ultimoDia).padStart(2, '0');
+  return {
+    dataInicio: `${ano}-${mesStr}-01`,
+    dataFim: `${ano}-${mesStr}-${diaFimStr}`,
+  };
+};

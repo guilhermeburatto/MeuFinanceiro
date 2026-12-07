@@ -45,9 +45,12 @@
   - Exibição de erros de validação e API diretamente dentro de `CategoriaModal.jsx` e `MovimentacaoModal.jsx` via `FeedbackAlert`.
   - Build validado via `npm.cmd run build` sem erros.
   - *Commit:* `feat: adicionar modal de confirmacao customizado e alertas internos`
-* **Parte 7.3 — Seletor Rápido de Período no Dashboard:**
-  - Conectar o Dashboard ao filtro de período (`dataInicio` e `dataFim`) que já existe no backend, com navegação rápida por mês/ano (`< Dezembro 2026 >`).
-  - *Commit sugerido:* `feat: adicionar seletor de mes e ano no dashboard`
+* **✅ Parte 7.3 — Seletor Rápido de Período no Dashboard (CONCLUÍDA):**
+  - Conexão do Dashboard aos parâmetros `dataInicio` e `dataFim` do endpoint `GET /api/dashboard/resumo`.
+  - Funções `formatarMesAno` e `obterIntervaloMes` adicionadas em `frontend/src/utils/formatters.js`.
+  - Seletor rápido `< Mês Ano >` e alternador `Todos os períodos` implementados em `DashboardPage.jsx` e estilizados em `index.css` com responsividade mobile.
+  - Build validado via `npm.cmd run build` sem erros.
+  - *Commit:* `feat: adicionar seletor de mes e ano no dashboard`
 
 ---
 

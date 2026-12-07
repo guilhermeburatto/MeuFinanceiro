@@ -5,9 +5,12 @@ import {
   ArrowLeftRight,
   RefreshCw,
   PieChart as ChartPieIcon,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatarMoeda, formatarData } from '../utils/formatters';
+import { formatarMoeda, formatarData, formatarMesAno } from '../utils/formatters';
 
 /**
  * Aba principal do Dashboard financeiro com métricas, gráfico Donut e lançamentos recentes.
@@ -18,11 +21,17 @@ export default function DashboardPage({
   onRefresh,
   tipoGraficoDashboard,
   onChangeTipoGrafico,
+  periodoDashboard,
+  onMesAnterior,
+  onProximoMes,
+  onAlternarModoPeriodo,
 }) {
   const dadosGraficoDashboard =
     tipoGraficoDashboard === 'DESPESA'
       ? resumo.despesasPorCategoria || []
       : resumo.receitasPorCategoria || [];
+
+  const modoTodos = periodoDashboard?.modo === 'todos';
 
   return (
     <div>
@@ -30,17 +39,68 @@ export default function DashboardPage({
       <div className="period-bar">
         <div className="period-title">
           <h2>Visão Geral Financeira</h2>
-          <p>Acompanhamento de receitas, despesas e saldo consolidado</p>
+          <p>
+            {modoTodos
+              ? 'Consolidado de todos os períodos registrados'
+              : `Resumo financeiro de ${formatarMesAno(periodoDashboard.ano, periodoDashboard.mes)}`}
+          </p>
         </div>
-        <button
-          type="button"
-          className="btn-refresh"
-          onClick={onRefresh}
-          disabled={loadingDados}
-        >
-          <RefreshCw size={16} className={loadingDados ? 'status-dot' : ''} />
-          {loadingDados ? 'Atualizando...' : 'Atualizar Dados'}
-        </button>
+
+        <div className="period-actions">
+          <div className="period-selector" role="group" aria-label="Seleção de período">
+            <button
+              type="button"
+              className="period-nav-btn"
+              onClick={onMesAnterior}
+              title="Mês anterior"
+              aria-label="Mês anterior"
+              disabled={loadingDados}
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <button
+              type="button"
+              className={`period-current-label ${!modoTodos ? 'active' : ''}`}
+              onClick={() => onAlternarModoPeriodo('mes')}
+              title="Exibir mês selecionado"
+              disabled={loadingDados}
+            >
+              <Calendar size={14} />
+              <span>{formatarMesAno(periodoDashboard.ano, periodoDashboard.mes)}</span>
+            </button>
+
+            <button
+              type="button"
+              className="period-nav-btn"
+              onClick={onProximoMes}
+              title="Próximo mês"
+              aria-label="Próximo mês"
+              disabled={loadingDados}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={`period-all-btn ${modoTodos ? 'active' : ''}`}
+            onClick={() => onAlternarModoPeriodo(modoTodos ? 'mes' : 'todos')}
+            disabled={loadingDados}
+          >
+            Todos os períodos
+          </button>
+
+          <button
+            type="button"
+            className="btn-refresh"
+            onClick={onRefresh}
+            disabled={loadingDados}
+          >
+            <RefreshCw size={16} className={loadingDados ? 'status-dot' : ''} />
+            {loadingDados ? 'Atualizando...' : 'Atualizar Dados'}
+          </button>
+        </div>
       </div>
 
       {/* Cards de Métricas Principais */}

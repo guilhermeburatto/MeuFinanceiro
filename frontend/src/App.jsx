@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { obterStatus, dashboardService, categoriaService, movimentacaoService } from './services/api';
-import { formatarMoeda } from './utils/formatters';
+import { formatarMoeda, obterIntervaloMes } from './utils/formatters';
 import Header from './components/Header';
 import NavTabs from './components/NavTabs';
 import CategoriaModal from './components/CategoriaModal';
@@ -74,8 +74,72 @@ function App() {
   const [filtroDataInicio, setFiltroDataInicio] = useState('');
   const [filtroDataFim, setFiltroDataFim] = useState('');
 
-  // Estado da visualização gráfica do Dashboard
+  // Estado da visualização gráfica e período do Dashboard
   const [tipoGraficoDashboard, setTipoGraficoDashboard] = useState('DESPESA'); // 'DESPESA' | 'RECEITA'
+  const [periodoDashboard, setPeriodoDashboard] = useState(() => {
+    const hoje = new Date();
+    return {
+      modo: 'mes', // 'mes' | 'todos'
+      ano: hoje.getFullYear(),
+      mes: hoje.getMonth(),
+    };
+  });
+
+  // Monta parâmetros de data conforme o período selecionado no Dashboard
+  const montarParamsPeriodo = (periodo) => {
+    if (periodo.modo === 'todos') return {};
+    return obterIntervaloMes(periodo.ano, periodo.mes);
+  };
+
+  // Atualiza apenas o resumo do Dashboard ao trocar de mês/período
+  const carregarResumoDashboard = async (periodo = periodoDashboard) => {
+    setLoadingDados(true);
+    try {
+      const resumoRes = await dashboardService.obterResumo(montarParamsPeriodo(periodo));
+      if (resumoRes) {
+        setResumo({
+          totalReceitas: resumoRes.totalReceitas ?? resumoRes.totais?.receitas ?? 0,
+          totalDespesas: resumoRes.totalDespesas ?? resumoRes.totais?.despesas ?? 0,
+          saldo: resumoRes.saldo ?? resumoRes.totais?.saldo ?? 0,
+          despesasPorCategoria: resumoRes.despesasPorCategoria || [],
+          receitasPorCategoria: resumoRes.receitasPorCategoria || [],
+          movimentacoesRecentes: resumoRes.movimentacoesRecentes ?? resumoRes.ultimasMovimentacoes ?? [],
+        });
+      }
+    } catch (err) {
+      console.warn('Erro ao atualizar resumo do dashboard:', err.message);
+    } finally {
+      setLoadingDados(false);
+    }
+  };
+
+  const handleMesAnteriorDashboard = () => {
+    setPeriodoDashboard((prev) => {
+      const novoMes = prev.mes === 0 ? 11 : prev.mes - 1;
+      const novoAno = prev.mes === 0 ? prev.ano - 1 : prev.ano;
+      const novoPeriodo = { modo: 'mes', ano: novoAno, mes: novoMes };
+      carregarResumoDashboard(novoPeriodo);
+      return novoPeriodo;
+    });
+  };
+
+  const handleProximoMesDashboard = () => {
+    setPeriodoDashboard((prev) => {
+      const novoMes = prev.mes === 11 ? 0 : prev.mes + 1;
+      const novoAno = prev.mes === 11 ? prev.ano + 1 : prev.ano;
+      const novoPeriodo = { modo: 'mes', ano: novoAno, mes: novoMes };
+      carregarResumoDashboard(novoPeriodo);
+      return novoPeriodo;
+    });
+  };
+
+  const handleAlternarModoPeriodo = (modo) => {
+    setPeriodoDashboard((prev) => {
+      const novoPeriodo = { ...prev, modo };
+      carregarResumoDashboard(novoPeriodo);
+      return novoPeriodo;
+    });
+  };
 
   // Exibe mensagem de feedback temporária
   const exibirFeedback = (tipo, texto) => {
@@ -99,7 +163,7 @@ function App() {
       }
 
       // 2. Carrega resumo analítico do Dashboard
-      const resumoRes = await dashboardService.obterResumo();
+      const resumoRes = await dashboardService.obterResumo(montarParamsPeriodo(periodoDashboard));
       if (resumoRes) {
         setResumo({
           totalReceitas: resumoRes.totalReceitas ?? resumoRes.totais?.receitas ?? 0,
@@ -447,6 +511,10 @@ function App() {
             onRefresh={carregarDados}
             tipoGraficoDashboard={tipoGraficoDashboard}
             onChangeTipoGrafico={setTipoGraficoDashboard}
+            periodoDashboard={periodoDashboard}
+            onMesAnterior={handleMesAnteriorDashboard}
+            onProximoMes={handleProximoMesDashboard}
+            onAlternarModoPeriodo={handleAlternarModoPeriodo}
           />
         )}
 
