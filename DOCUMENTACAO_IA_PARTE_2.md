@@ -387,3 +387,42 @@ sim
 ### 12.4. Decisões de Engenharia
 * **Retorno `404 Not Found` (em vez de `403 Forbidden`) para Recursos de Outros Usuários:** Não revelar se um ID numérico existe na base pertencente a outra conta evita vazamento de metadados sobre volume ou existência de registros de terceiros.
 * **`router.use(authMiddleware)` no Nível do Roteador:** Aplicar o middleware globalmente no roteador de cada recurso reduz o risco de esquecer a proteção em novos endpoints futuros.
+
+---
+
+## 13. Etapa 9 - Parte 9.4: Telas de Login, Cadastro e Gerenciamento de Sessão no Frontend
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 9 - Parte 9.4 (Executada por Guilherme Buratto)
+
+### 13.1. Problema / Requisito Trabalhado
+Conectar a interface web React ao sistema de autenticação JWT baseado em cookies `HttpOnly` recém-implementado no backend, disponibilizando telas modernas e responsivas de Login e Cadastro compatíveis com o Modo Escuro, identificação da conta logada com botão de saída no cabeçalho e redirecionamento automático ao expirar a sessão (`401`).
+
+### 13.2. Texto Exato dos Prompts Utilizados
+```text
+sim!
+```
+*(Autorização do estudante para implementar a Parte 9.4 e concluir a Etapa 9)*
+
+### 13.3. Refinamentos e Ações Executadas
+1. **Camada HTTP (`frontend/src/services/api.js`):**
+   - Inclusão de `credentials: 'include'` em todas as chamadas `fetch` para envio/recebimento automático do cookie `HttpOnly` entre `localhost:5173` e `localhost:3000`.
+   - Criação do `authService` (`login`, `cadastro`, `logout`, `me`).
+   - Adição do callback global `setOnUnauthorized` disparado exclusivamente quando rotas protegidas (fora de `/auth/login`, `/auth/cadastro`, `/auth/me` e `/auth/logout`) retornam `HTTP 401`.
+2. **Gerenciamento Global de Sessão (`frontend/src/contexts/AuthContext.jsx` e `main.jsx`):**
+   - Criação do `AuthProvider` realizando verificação inicial via `GET /api/auth/me` ao carregar a aplicação.
+   - Integração com `setOnUnauthorized` para limpar a sessão e apresentar aviso amigável no Login caso o cookie expire.
+3. **Telas de Autenticação (`LoginPage.jsx` e `CadastroPage.jsx`):**
+   - Layout centralizado usando integralmente as variáveis CSS do tema (suporte automático ao Modo Claro e Modo Escuro), incluindo botão de alternância de tema no topo.
+   - Campos com ícones vetoriais (`lucide-react`), alternador de visibilidade de senha (`Eye`/`EyeOff`), feedback de erros via `FeedbackAlert`, atalho opcional para conta demo (`demo@meufinanceiro.com` / `demo1234`) no Login e validação de confirmação de senha no Cadastro.
+4. **Cabeçalho e Ciclo de Vida no `App.jsx` (`Header.jsx` e `App.jsx`):**
+   - Exibição do chip com o nome do usuário logado (`title` com o e-mail) e botão **Sair** no cabeçalho.
+   - Limpeza imediata de todos os estados financeiros em memória (`resumo`, `categorias`, `movimentacoes`, filtros e modais) ao fazer logout, evitando vazamento visual entre contas ao trocar de usuário.
+   - Refinamento no tratamento de erros de `carregarDados()` para não marcar o backend como offline em respostas `401`.
+5. **Estilização Responsiva (`frontend/src/index.css`) e Build:**
+   - Adição dos estilos `.auth-screen`, `.auth-card`, `.header-right`, `.user-chip`, `.logout-btn` e media queries para `max-width: 640px`.
+   - Build validado via `npm run build` (2.443 módulos transformados em 6.78s, 0 erros).
+
+### 13.4. Decisões de Engenharia
+* **Separação entre Erro de Sessão (`401`) e Erro de Rede (`status 0`):** Tratar `401` apenas em rotas protegidas evita que uma senha digitada errada no login ou o carregamento inicial sem cookie dispare falsos avisos de "sessão expirada" ou marque o servidor como offline.
+* **Limpeza Completa de Estados no Logout:** Zerar `resumo`, `categorias` e `movimentacoes` no `useEffect([usuario?.id])` garante isolamento visual imediato caso dois usuários usem o mesmo navegador em sequência.

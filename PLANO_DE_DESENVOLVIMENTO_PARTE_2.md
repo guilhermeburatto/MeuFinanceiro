@@ -71,7 +71,7 @@
 
 ---
 
-### 🎯 Etapa 9: Autenticação Segura e Multi-usuário (DESIGNADA PARA GUILHERME BURATTO)
+### ✅ Etapa 9: Autenticação Segura e Multi-usuário (CONCLUÍDA POR GUILHERME BURATTO)
 **Responsável:** Guilherme Buratto
 * **Objetivo:** Permitir que cada usuário tenha sua própria conta e seus dados financeiros isolados com segurança.
 
@@ -115,11 +115,13 @@
   - Atualização de `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `usuarioId: req.usuarioId` em todas as operações (`GET`, `POST`, `PUT`, `DELETE`), inclusive impedindo vincular movimentações a categorias pertencentes a outro usuário.
   - Bateria automatizada de testes com dois usuários simultâneos comprovando bloqueio `401` sem cookie, isolamento total de listagens/resumo e bloqueio `404` em 7 cenários de ataque IDOR (preservando a trava referencial `400` do Requisito 3.4).
   - *Commit:* `feat: isolar categorias, movimentacoes e dashboard por usuario`
-* **Parte 9.4 — Telas de Login, Cadastro e Sessão no Frontend:**
-  - Adicionar `credentials: 'include'` no `fetch` em `frontend/src/services/api.js` e criar `authService` (`login`, `cadastro`, `logout`, `me`).
-  - Criar `frontend/src/contexts/AuthContext.jsx` e as telas `LoginPage.jsx` / `CadastroPage.jsx` (já compatíveis com o Modo Escuro via variáveis CSS).
-  - Exibir nome do usuário logado e botão **Sair** no `Header.jsx`, redirecionando automaticamente para o Login se a sessão expirar (`401`).
-  - *Commit sugerido:* `feat: criar telas de login, cadastro e gerenciamento de sessao`
+* **✅ Parte 9.4 — Telas de Login, Cadastro e Sessão no Frontend (CONCLUÍDA):**
+  - Adição de `credentials: 'include'`, `authService` (`login`, `cadastro`, `logout`, `me`) e interceptor global `setOnUnauthorized` (`401`) em `frontend/src/services/api.js`.
+  - Criação de `frontend/src/contexts/AuthContext.jsx` integrado ao `main.jsx` dentro do `ThemeProvider`.
+  - Criação das telas responsivas e compatíveis com Modo Escuro `frontend/src/pages/LoginPage.jsx` (com botão de mostrar/ocultar senha e atalho de conta demo) e `frontend/src/pages/CadastroPage.jsx` (com confirmação de senha e aviso das 12 categorias padrão).
+  - Atualização de `Header.jsx` exibindo o nome do usuário logado e botão **Sair**, além de limpeza segura de estados locais ao deslogar e redirecionamento automático para o Login se a sessão expirar (`401`).
+  - Build validado via `npm run build` (2.443 módulos transformados, 0 erros).
+  - *Commit:* `feat: criar telas de login, cadastro e gerenciamento de sessao`
 
 ---
 

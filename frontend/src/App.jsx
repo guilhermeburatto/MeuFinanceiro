@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Wallet } from 'lucide-react';
 import { obterStatus, dashboardService, categoriaService, movimentacaoService } from './services/api';
 import { formatarMoeda, obterIntervaloMes } from './utils/formatters';
+import { useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import NavTabs from './components/NavTabs';
 import CategoriaModal from './components/CategoriaModal';
@@ -10,24 +11,30 @@ import ConfirmModal from './components/ConfirmModal';
 import DashboardPage from './pages/DashboardPage';
 import MovimentacoesPage from './pages/MovimentacoesPage';
 import CategoriasPage from './pages/CategoriasPage';
+import LoginPage from './pages/LoginPage';
+import CadastroPage from './pages/CadastroPage';
 import './App.css';
 
+const RESUMO_INICIAL = {
+  totalReceitas: 0,
+  totalDespesas: 0,
+  saldo: 0,
+  despesasPorCategoria: [],
+  receitasPorCategoria: [],
+  movimentacoesRecentes: [],
+};
+
 function App() {
+  const { usuario, carregandoSessao, logout } = useAuth();
+  const [telaAuth, setTelaAuth] = useState('login'); // 'login' | 'cadastro'
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [backendStatus, setBackendStatus] = useState('loading'); // 'loading' | 'online' | 'offline'
   const [statusMessage, setStatusMessage] = useState('Verificando conexão...');
   const [loadingDados, setLoadingDados] = useState(false);
 
   // Estados dos dados da API
-  const [resumo, setResumo] = useState({
-    totalReceitas: 0,
-    totalDespesas: 0,
-    saldo: 0,
-    despesasPorCategoria: [],
-    receitasPorCategoria: [],
-    movimentacoesRecentes: [],
-  });
-
+  const [resumo, setResumo] = useState(RESUMO_INICIAL);
   const [categorias, setCategorias] = useState([]);
   const [movimentacoes, setMovimentacoes] = useState([]);
 
@@ -93,6 +100,7 @@ function App() {
 
   // Atualiza apenas o resumo do Dashboard ao trocar de mês/período
   const carregarResumoDashboard = async (periodo = periodoDashboard) => {
+    if (!usuario) return;
     setLoadingDados(true);
     try {
       const resumoRes = await dashboardService.obterResumo(montarParamsPeriodo(periodo));
@@ -151,8 +159,9 @@ function App() {
     }
   };
 
-  // Carrega e verifica o status da API e os dados do resumo
+  // Carrega e verifica o status da API e os dados do usuário autenticado
   const carregarDados = async () => {
+    if (!usuario) return;
     setLoadingDados(true);
     try {
       // 1. Testa conectividade da API
@@ -183,6 +192,9 @@ function App() {
       const movimentacoesRes = await movimentacaoService.listar();
       setMovimentacoes(movimentacoesRes || []);
     } catch (err) {
+      if (err.status === 401) {
+        return;
+      }
       console.warn('Backend indisponível:', err.message);
       setBackendStatus('offline');
       setStatusMessage('Backend Desconectado (porta 3000)');
@@ -191,9 +203,32 @@ function App() {
     }
   };
 
+  // Limpa estados locais ao encerrar sessão e carrega dados quando autenticado
   useEffect(() => {
+    if (!usuario) {
+      setResumo(RESUMO_INICIAL);
+      setCategorias([]);
+      setMovimentacoes([]);
+      setFeedbackMensagem(null);
+      setModalCategoriaAberto(false);
+      setModalMovimentacaoAberto(false);
+      setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+      setActiveTab('dashboard');
+      setFiltroTipoCategoria('TODOS');
+      setFiltroTipoMovimentacao('TODOS');
+      setFiltroCategoriaMovimentacao('');
+      setFiltroDataInicio('');
+      setFiltroDataFim('');
+      return;
+    }
+
     carregarDados();
-  }, []);
+  }, [usuario?.id]);
+
+  const handleLogout = async () => {
+    setTelaAuth('login');
+    await logout();
+  };
 
   // --- Funções de Ação de Categorias ---
 
@@ -473,10 +508,35 @@ function App() {
     (c) => c.tipo === formMovimentacao.tipo
   );
 
+  // Tela inicial enquanto verifica cookie de sessão
+  if (carregandoSessao) {
+    return (
+      <div className="auth-loading-screen">
+        <div className="logo-icon auth-logo-icon">
+          <Wallet size={28} />
+        </div>
+        <p>Verificando sua sessão...</p>
+      </div>
+    );
+  }
+
+  // Telas públicas de Autenticação quando não há sessão ativa
+  if (!usuario) {
+    if (telaAuth === 'cadastro') {
+      return <CadastroPage onIrParaLogin={() => setTelaAuth('login')} />;
+    }
+    return <LoginPage onIrParaCadastro={() => setTelaAuth('cadastro')} />;
+  }
+
   return (
     <div className="app-container">
       {/* 1. Cabeçalho Principal */}
-      <Header backendStatus={backendStatus} statusMessage={statusMessage} />
+      <Header
+        backendStatus={backendStatus}
+        statusMessage={statusMessage}
+        usuario={usuario}
+        onLogout={handleLogout}
+      />
 
       {/* 2. Barra de Navegação por Abas */}
       <NavTabs

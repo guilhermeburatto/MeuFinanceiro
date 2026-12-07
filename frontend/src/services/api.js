@@ -1,9 +1,21 @@
 /**
  * Módulo de Integração HTTP com a API REST do MeuFinanceiro
- * Utiliza a Fetch API nativa moderna com tratamento padronizado de erros e respostas JSON.
+ * Utiliza a Fetch API nativa moderna com suporte a Cookies HttpOnly (credentials: 'include')
+ * e tratamento padronizado de erros e respostas JSON.
  */
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+let onUnauthorizedCallback = null;
+
+/**
+ * Registra um callback global disparado quando uma rota protegida retorna HTTP 401.
+ */
+export function setOnUnauthorized(callback) {
+  onUnauthorizedCallback = callback;
+}
+
+const ROTAS_AUTH_PUBLICAS = ['/auth/login', '/auth/cadastro', '/auth/me', '/auth/logout'];
 
 /**
  * Helper genérico para requisições HTTP com tratamento de erros
@@ -16,6 +28,7 @@ async function request(endpoint, options = {}) {
   };
 
   const config = {
+    credentials: 'include',
     ...options,
     headers: {
       ...defaultHeaders,
@@ -38,6 +51,13 @@ async function request(endpoint, options = {}) {
       const error = new Error(errorMessage);
       error.status = response.status;
       error.details = data;
+
+      // Se uma rota protegida responder 401, notifica o AuthContext para encerrar a sessão
+      const ehRotaAuthPublica = ROTAS_AUTH_PUBLICAS.some((rota) => endpoint.startsWith(rota));
+      if (response.status === 401 && !ehRotaAuthPublica && typeof onUnauthorizedCallback === 'function') {
+        onUnauthorizedCallback(errorMessage);
+      }
+
       throw error;
     }
 
@@ -63,7 +83,34 @@ export async function obterStatus() {
   return request('/status');
 }
 
-// 2. Dashboard Analítico
+// 2. Autenticação e Sessão (Cookies HttpOnly + JWT)
+export const authService = {
+  async login({ email, senha }) {
+    return request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, senha }),
+    });
+  },
+
+  async cadastro({ nome, email, senha }) {
+    return request('/auth/cadastro', {
+      method: 'POST',
+      body: JSON.stringify({ nome, email, senha }),
+    });
+  },
+
+  async logout() {
+    return request('/auth/logout', {
+      method: 'POST',
+    });
+  },
+
+  async me() {
+    return request('/auth/me');
+  },
+};
+
+// 3. Dashboard Analítico
 export const dashboardService = {
   /**
    * Obtém o resumo financeiro com totais, saldo e distribuição por categoria
@@ -80,7 +127,7 @@ export const dashboardService = {
   },
 };
 
-// 3. Gestão de Categorias
+// 4. Gestão de Categorias
 export const categoriaService = {
   /**
    * Lista categorias cadastradas, com filtro opcional por tipo (RECEITA / DESPESA)
@@ -115,7 +162,7 @@ export const categoriaService = {
   },
 };
 
-// 4. Gestão de Movimentações (Receitas e Despesas)
+// 5. Gestão de Movimentações (Receitas e Despesas)
 export const movimentacaoService = {
   /**
    * Lista movimentações com suporte a filtros combináveis
@@ -160,6 +207,7 @@ export const movimentacaoService = {
 
 export default {
   obterStatus,
+  auth: authService,
   dashboard: dashboardService,
   categorias: categoriaService,
   movimentacoes: movimentacaoService,

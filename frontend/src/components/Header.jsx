@@ -1,10 +1,11 @@
-import { Moon, Sun, Wallet } from 'lucide-react';
+import { LogOut, Moon, Sun, User, Wallet } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 
 /**
- * Cabeçalho principal da aplicação com marca, alternador de tema e indicador de status da API.
+ * Cabeçalho principal da aplicação com marca, alternador de tema,
+ * indicador de status da API, identificação do usuário logado e botão Sair.
  */
-export default function Header({ backendStatus, statusMessage }) {
+export default function Header({ backendStatus, statusMessage, usuario, onLogout }) {
   const { isDark, toggleTheme } = useTheme();
 
   return (
@@ -33,9 +34,30 @@ export default function Header({ backendStatus, statusMessage }) {
           </button>
         </div>
 
-        <div className={`status-badge ${backendStatus}`} title={statusMessage}>
-          <span className="status-dot"></span>
-          <span>{statusMessage}</span>
+        <div className="header-right">
+          <div className={`status-badge ${backendStatus}`} title={statusMessage}>
+            <span className="status-dot"></span>
+            <span>{statusMessage}</span>
+          </div>
+
+          {usuario && (
+            <div className="header-user-controls">
+              <div className="user-chip" title={usuario.email}>
+                <User size={15} />
+                <span className="user-chip-name">{usuario.nome}</span>
+              </div>
+
+              <button
+                type="button"
+                className="logout-btn"
+                onClick={onLogout}
+                title="Encerrar sessão"
+              >
+                <LogOut size={15} />
+                <span>Sair</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
