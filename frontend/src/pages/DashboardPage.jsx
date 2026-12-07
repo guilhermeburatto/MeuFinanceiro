@@ -203,11 +203,15 @@ export default function DashboardPage({
                         return [texto, name];
                       }}
                       contentStyle={{
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--bg-card)',
                         borderRadius: '8px',
-                        border: '1px solid #e2e8f0',
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                        border: '1px solid var(--border-color)',
+                        boxShadow: 'var(--shadow-md)',
+                        color: 'var(--text-main)',
                         fontSize: '0.85rem',
+                      }}
+                      itemStyle={{
+                        color: 'var(--text-main)',
                       }}
                     />
                   </PieChart>

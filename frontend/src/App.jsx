@@ -490,7 +490,7 @@ function App() {
       <main className="main-content">
         {/* Aviso caso o backend esteja desligado */}
         {backendStatus === 'offline' && (
-          <div className="info-card" style={{ borderColor: 'var(--danger)', backgroundColor: '#fff5f5' }}>
+          <div className="info-card" style={{ borderColor: 'var(--danger)', backgroundColor: 'var(--offline-card-bg)' }}>
             <div className="info-header" style={{ color: 'var(--danger)' }}>
               <AlertCircle size={20} />
               <h3 style={{ color: 'var(--danger)', fontSize: '1rem' }}>Servidor Backend não detectado</h3>

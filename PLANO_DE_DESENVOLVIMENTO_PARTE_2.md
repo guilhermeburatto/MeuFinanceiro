@@ -56,9 +56,11 @@
 
 ### 🔹 Etapa 8: Modo Escuro (Dark Mode)
 * **Objetivo:** Oferecer alternância fluida entre tema claro e escuro sem quebras de contraste.
-* **Parte 8.1 — Tokens de Tema e Conversão de Cores Fixas:**
-  - Criar `[data-theme="dark"]` em `frontend/src/index.css` e converter cores fixas restantes (alertas, bordas, fundos de hover e tooltips do Recharts) para variáveis CSS.
-  - *Commit sugerido:* `feat: definir variaveis css para suporte ao modo escuro`
+* **✅ Parte 8.1 — Tokens de Tema e Conversão de Cores Fixas (CONCLUÍDA):**
+  - Definição do tema `[data-theme="dark"]` em `frontend/src/index.css` com `color-scheme: dark` e paleta Slate/Emerald equilibrada.
+  - Conversão de cores fixas restantes (hovers, bordas de alertas, backdrop de modais, scrollbars, card offline em `App.jsx` e tooltip do Recharts em `DashboardPage.jsx`) para variáveis CSS.
+  - Build validado via `npm.cmd run build` sem erros.
+  - *Commit:* `feat: definir variaveis css para suporte ao modo escuro`
 * **Parte 8.2 — Alternador de Tema e Persistência:**
   - Criar `ThemeContext` com botão de alternância (Sol/Lua) no cabeçalho, salvando a preferência no `localStorage` e respeitando `prefers-color-scheme`.
   - *Commit sugerido:* `feat: implementar alternancia e persistencia do modo escuro`

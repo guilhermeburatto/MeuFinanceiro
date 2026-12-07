@@ -186,5 +186,32 @@ perfeito, podemos seguir para a parte 7.3
 * **Cálculo Exato do Último Dia do Mês:** `new Date(ano, mes + 1, 0).getDate()` evita erros em meses de 28, 29 (ano bissexto), 30 ou 31 dias ao enviar `dataFim` para a API.
 * **Alternância entre Mês Atual e Visão Geral:** Permite ao usuário acompanhar o mês corrente por padrão e, com um clique, alternar para o consolidado geral ou navegar para meses anteriores.
 
+---
+
+## 7. Etapa 8 - Parte 8.1: Tokens de Tema e Conversão de Cores Fixas
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 8 - Parte 8.1 (Executada por Jeferson / Jeff)
+
+### 7.1. Problema / Requisito Trabalhado
+Embora `frontend/src/index.css` já utilizasse `:root`, ainda existiam cores hexadecimais e `rgba` fixas em alertas, hovers, backdrop de modais, barra de rolagem, card de backend offline (`App.jsx`) e tooltip do Recharts (`DashboardPage.jsx`), o que causaria problemas de contraste no Modo Escuro.
+
+### 7.2. Texto Exato dos Prompts Utilizados
+```text
+Certo, iremos para a parte 8.1 agora.
+```
+
+### 7.3. Refinamentos e Ações Executadas
+1. **Criação do Bloco `[data-theme="dark"]` em `frontend/src/index.css`:**
+   - Paleta escura baseada em tons Slate (`#0f172a`, `#1e293b`, `#334155`) com destaque Esmeralda (`#10b981`) e `color-scheme: dark` para controles nativos do navegador.
+2. **Conversão de Cores Fixas para Variáveis CSS:**
+   - Adição de tokens `--bg-hover`, `--success-border`, `--success-text`, `--danger-border`, `--danger-text`, `--modal-backdrop`, `--offline-card-bg` e `--scrollbar-thumb`.
+   - Atualização de `App.jsx` (card offline) e `DashboardPage.jsx` (`<Tooltip>` do Recharts) para consumir as variáveis CSS.
+3. **Validação de Build:** `npm.cmd run build` executado com sucesso (2.439 módulos transformados em 614ms, 0 erros).
+
+### 7.4. Decisões de Engenharia
+* **`color-scheme: dark` no Seletor de Tema:** Permite que inputs nativos (`type="date"`, `<select>`) adaptem automaticamente seus popups e ícones ao modo escuro sem hacks complexos.
+
+
 
 
