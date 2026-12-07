@@ -110,10 +110,11 @@
   - No cadastro, provisionamento automático das 12 categorias padrão via `prisma.$transaction`.
   - Bateria automatizada de testes validada nos 4 endpoints (cookies `HttpOnly`/`SameSite=Lax`, rate limit, CORS, e-mail duplicado `409` e criação/cascade de categorias).
   - *Commit:* `feat: implementar autenticacao jwt com cookies httponly e rate limiting`
-* **Parte 9.3 — Isolamento Multi-usuário nos Controllers:**
-  - Aplicar `authMiddleware` nas rotas `/api/categorias`, `/api/movimentacoes` e `/api/dashboard`.
-  - Atualizar `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `usuarioId: req.usuarioId` em todas as operações (`GET`, `POST`, `PUT`, `DELETE`), impedindo acesso cruzado entre usuários (IDOR).
-  - *Commit sugerido:* `feat: isolar categorias, movimentacoes e dashboard por usuario`
+* **✅ Parte 9.3 — Isolamento Multi-usuário nos Controllers (CONCLUÍDA):**
+  - Aplicação do `authMiddleware` (`router.use(authMiddleware)`) em `categoriaRoutes.js`, `movimentacaoRoutes.js` e `dashboardRoutes.js`.
+  - Atualização de `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `usuarioId: req.usuarioId` em todas as operações (`GET`, `POST`, `PUT`, `DELETE`), inclusive impedindo vincular movimentações a categorias pertencentes a outro usuário.
+  - Bateria automatizada de testes com dois usuários simultâneos comprovando bloqueio `401` sem cookie, isolamento total de listagens/resumo e bloqueio `404` em 7 cenários de ataque IDOR (preservando a trava referencial `400` do Requisito 3.4).
+  - *Commit:* `feat: isolar categorias, movimentacoes e dashboard por usuario`
 * **Parte 9.4 — Telas de Login, Cadastro e Sessão no Frontend:**
   - Adicionar `credentials: 'include'` no `fetch` em `frontend/src/services/api.js` e criar `authService` (`login`, `cadastro`, `logout`, `me`).
   - Criar `frontend/src/contexts/AuthContext.jsx` e as telas `LoginPage.jsx` / `CadastroPage.jsx` (já compatíveis com o Modo Escuro via variáveis CSS).

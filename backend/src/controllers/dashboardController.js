@@ -1,11 +1,11 @@
 import prisma from '../lib/prisma.js';
 
-// Retorna o resumo financeiro consolidado do período selecionado
+// Retorna o resumo financeiro consolidado do usuário autenticado no período selecionado
 export const obterResumo = async (req, res) => {
   try {
     const { dataInicio, dataFim } = req.query;
 
-    const where = {};
+    const where = { usuarioId: req.usuarioId };
 
     // Filtro por período se informado
     if (dataInicio || dataFim) {
@@ -26,7 +26,7 @@ export const obterResumo = async (req, res) => {
       }
     }
 
-    // Busca todas as movimentações do período incluindo dados da categoria
+    // Busca todas as movimentações do usuário no período incluindo dados da categoria
     const movimentacoes = await prisma.movimentacao.findMany({
       where,
       include: {

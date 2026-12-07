@@ -350,3 +350,40 @@ sim
 * **Mensagem Genérica de Erro no Login (`401`):** Informar apenas `"E-mail ou senha inválidos."` impede que invasores descubram quais endereços de e-mail estão cadastrados na base (prevenção contra enumeração de usuários).
 * **Transação Atômica no Cadastro (`prisma.$transaction`):** Garante que nunca exista um usuário cadastrado sem suas 12 categorias iniciais caso ocorra falha intermediária no banco.
 * **Cookie `Secure` Condicional ao Ambiente:** Mantém `secure: true` obrigatório em produção (HTTPS) enquanto permite testes fluídos em `http://localhost` durante o desenvolvimento.
+
+---
+
+## 12. Etapa 9 - Parte 9.3: Isolamento Multi-usuário nos Controllers e Proteção contra IDOR
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 9 - Parte 9.3 (Executada por Guilherme Buratto)
+
+### 12.1. Problema / Requisito Trabalhado
+Proteger todos os endpoints financeiros da API (`/api/categorias`, `/api/movimentacoes` e `/api/dashboard`) exigindo autenticação via JWT e garantindo que cada usuário autenticado acesse, crie, edite e exclua exclusivamente seus próprios registros, eliminando vulnerabilidades de acesso cruzado entre contas (IDOR — *Insecure Direct Object Reference*).
+
+### 12.2. Texto Exato dos Prompts Utilizados
+```text
+sim
+```
+*(Autorização do estudante para avançar para a Parte 9.3)*
+
+### 12.3. Refinamentos e Ações Executadas
+1. **Proteção de Rotas (`categoriaRoutes.js`, `movimentacaoRoutes.js`, `dashboardRoutes.js`):**
+   - Adição de `router.use(authMiddleware)` no início de cada roteador, assegurando que nenhum endpoint financeiro fique exposto sem sessão válida.
+2. **Isolamento em `categoriaController.js`:**
+   - `listar`: escopo obrigatório `where: { usuarioId: req.usuarioId }`.
+   - `buscarPorId`, `atualizar`, `excluir`: substituição de `findUnique({ where: { id } })` por `findFirst({ where: { id, usuarioId: req.usuarioId } })`, retornando `404` quando o recurso não pertence ao usuário.
+   - `criar`: gravação obrigatória de `usuarioId: req.usuarioId`.
+   - `excluir`: contagem de movimentações vinculadas filtrada por `{ categoriaId: id, usuarioId: req.usuarioId }`, mantendo a trava do Requisito 3.4.
+3. **Isolamento em `movimentacaoController.js`:**
+   - `listar`, `buscarPorId`, `atualizar`, `excluir`: filtragem e validação estritas por `usuarioId: req.usuarioId`.
+   - `criar` e `atualizar`: validação de que `categoriaId` pertence ao próprio usuário autenticado (`findFirst({ where: { id: catId, usuarioId: req.usuarioId } })`), bloqueando a vinculação de despesas/receitas a categorias de terceiros.
+4. **Isolamento em `dashboardController.js`:**
+   - `obterResumo`: inicialização de `const where = { usuarioId: req.usuarioId }` garantindo que totais, gráficos e movimentações recentes reflitam apenas a conta autenticada.
+5. **Validação Automatizada (Dois Usuários Simultâneos):**
+   - Verificado bloqueio `401` sem cookie em `/categorias`, `/movimentacoes` e `/dashboard/resumo`.
+   - Comprovado isolamento total entre Usuário A e Usuário B e bloqueio `404` em 7 vetores de ataque IDOR (leitura, edição, exclusão e vinculação cruzada de categoria/movimentação), além da manutenção da trava `400` do Requisito 3.4.
+
+### 12.4. Decisões de Engenharia
+* **Retorno `404 Not Found` (em vez de `403 Forbidden`) para Recursos de Outros Usuários:** Não revelar se um ID numérico existe na base pertencente a outra conta evita vazamento de metadados sobre volume ou existência de registros de terceiros.
+* **`router.use(authMiddleware)` no Nível do Roteador:** Aplicar o middleware globalmente no roteador de cada recurso reduz o risco de esquecer a proteção em novos endpoints futuros.

@@ -1,11 +1,11 @@
 import prisma from '../lib/prisma.js';
 
-// Lista movimentações com filtros opcionais (tipo, categoriaId, dataInicio, dataFim)
+// Lista movimentações do usuário autenticado com filtros opcionais (tipo, categoriaId, dataInicio, dataFim)
 export const listar = async (req, res) => {
   try {
     const { tipo, categoriaId, dataInicio, dataFim } = req.query;
 
-    const where = {};
+    const where = { usuarioId: req.usuarioId };
 
     // Filtro por tipo (RECEITA / DESPESA)
     if (tipo) {
@@ -66,7 +66,7 @@ export const listar = async (req, res) => {
   }
 };
 
-// Busca uma movimentação por ID
+// Busca uma movimentação por ID pertencente ao usuário autenticado
 export const buscarPorId = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -74,8 +74,8 @@ export const buscarPorId = async (req, res) => {
       return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    const movimentacao = await prisma.movimentacao.findUnique({
-      where: { id },
+    const movimentacao = await prisma.movimentacao.findFirst({
+      where: { id, usuarioId: req.usuarioId },
       include: {
         categoria: {
           select: {
@@ -99,7 +99,7 @@ export const buscarPorId = async (req, res) => {
   }
 };
 
-// Cria uma nova movimentação (receita ou despesa)
+// Cria uma nova movimentação (receita ou despesa) para o usuário autenticado
 export const criar = async (req, res) => {
   try {
     const { descricao, valor, data, tipo, categoriaId } = req.body;
@@ -130,14 +130,14 @@ export const criar = async (req, res) => {
       return res.status(400).json({ erro: 'Data inválida.' });
     }
 
-    // Validação da categoria
+    // Validação da categoria (deve existir e pertencer ao usuário autenticado)
     const catId = parseInt(categoriaId, 10);
     if (isNaN(catId)) {
       return res.status(400).json({ erro: 'O campo categoriaId deve ser um número inteiro válido.' });
     }
 
-    const categoriaExistente = await prisma.categoria.findUnique({
-      where: { id: catId }
+    const categoriaExistente = await prisma.categoria.findFirst({
+      where: { id: catId, usuarioId: req.usuarioId }
     });
 
     if (!categoriaExistente) {
@@ -157,7 +157,8 @@ export const criar = async (req, res) => {
         valor: valorNumerico,
         data: dataFormatada,
         tipo: tipoNormalizado,
-        categoriaId: catId
+        categoriaId: catId,
+        usuarioId: req.usuarioId
       },
       include: {
         categoria: {
@@ -178,7 +179,7 @@ export const criar = async (req, res) => {
   }
 };
 
-// Atualiza uma movimentação existente
+// Atualiza uma movimentação existente pertencente ao usuário autenticado
 export const atualizar = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -188,8 +189,8 @@ export const atualizar = async (req, res) => {
 
     const { descricao, valor, data, tipo, categoriaId } = req.body;
 
-    const movimentacaoExistente = await prisma.movimentacao.findUnique({
-      where: { id }
+    const movimentacaoExistente = await prisma.movimentacao.findFirst({
+      where: { id, usuarioId: req.usuarioId }
     });
 
     if (!movimentacaoExistente) {
@@ -241,10 +242,10 @@ export const atualizar = async (req, res) => {
       dadosAtualizacao.categoriaId = catId;
     }
 
-    // Se categoria ou tipo foram alterados, valida existência e coerência
+    // Se categoria ou tipo foram alterados, valida existência (do próprio usuário) e coerência
     if (categoriaId !== undefined || tipo !== undefined) {
-      const categoria = await prisma.categoria.findUnique({
-        where: { id: categoriaIdFinal }
+      const categoria = await prisma.categoria.findFirst({
+        where: { id: categoriaIdFinal, usuarioId: req.usuarioId }
       });
       if (!categoria) {
         return res.status(404).json({ erro: 'A categoria informada não existe.' });
@@ -278,7 +279,7 @@ export const atualizar = async (req, res) => {
   }
 };
 
-// Exclui uma movimentação
+// Exclui uma movimentação pertencente ao usuário autenticado
 export const excluir = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -286,8 +287,8 @@ export const excluir = async (req, res) => {
       return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    const movimentacao = await prisma.movimentacao.findUnique({
-      where: { id }
+    const movimentacao = await prisma.movimentacao.findFirst({
+      where: { id, usuarioId: req.usuarioId }
     });
 
     if (!movimentacao) {

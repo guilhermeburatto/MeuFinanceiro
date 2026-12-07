@@ -1,11 +1,11 @@
 import prisma from '../lib/prisma.js';
 
-// Lista todas as categorias, com suporte a filtro opcional por tipo (?tipo=RECEITA ou ?tipo=DESPESA)
+// Lista todas as categorias do usuário autenticado, com filtro opcional por tipo (?tipo=RECEITA ou ?tipo=DESPESA)
 export const listar = async (req, res) => {
   try {
     const { tipo } = req.query;
 
-    const where = {};
+    const where = { usuarioId: req.usuarioId };
     if (tipo) {
       const tipoNormalizado = tipo.toUpperCase();
       if (!['RECEITA', 'DESPESA'].includes(tipoNormalizado)) {
@@ -28,7 +28,7 @@ export const listar = async (req, res) => {
   }
 };
 
-// Busca uma categoria específica por ID
+// Busca uma categoria específica por ID pertencente ao usuário autenticado
 export const buscarPorId = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -36,8 +36,8 @@ export const buscarPorId = async (req, res) => {
       return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    const categoria = await prisma.categoria.findUnique({
-      where: { id }
+    const categoria = await prisma.categoria.findFirst({
+      where: { id, usuarioId: req.usuarioId }
     });
 
     if (!categoria) {
@@ -51,7 +51,7 @@ export const buscarPorId = async (req, res) => {
   }
 };
 
-// Cria uma nova categoria
+// Cria uma nova categoria vinculada ao usuário autenticado
 export const criar = async (req, res) => {
   try {
     const { nome, tipo, cor } = req.body;
@@ -79,7 +79,8 @@ export const criar = async (req, res) => {
       data: {
         nome: nome.trim(),
         tipo: tipo.toUpperCase(),
-        cor: corFormatada || null
+        cor: corFormatada || null,
+        usuarioId: req.usuarioId
       }
     });
 
@@ -90,7 +91,7 @@ export const criar = async (req, res) => {
   }
 };
 
-// Atualiza uma categoria existente
+// Atualiza uma categoria existente pertencente ao usuário autenticado
 export const atualizar = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -100,9 +101,9 @@ export const atualizar = async (req, res) => {
 
     const { nome, tipo, cor } = req.body;
 
-    // Verifica se a categoria existe
-    const categoriaExistente = await prisma.categoria.findUnique({
-      where: { id }
+    // Verifica se a categoria existe e pertence ao usuário logado
+    const categoriaExistente = await prisma.categoria.findFirst({
+      where: { id, usuarioId: req.usuarioId }
     });
 
     if (!categoriaExistente) {
@@ -150,7 +151,7 @@ export const atualizar = async (req, res) => {
   }
 };
 
-// Exclui uma categoria, respeitando o bloqueio de integridade se houver movimentações
+// Exclui uma categoria do usuário autenticado, respeitando o bloqueio de integridade se houver movimentações
 export const excluir = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -158,8 +159,8 @@ export const excluir = async (req, res) => {
       return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    const categoria = await prisma.categoria.findUnique({
-      where: { id }
+    const categoria = await prisma.categoria.findFirst({
+      where: { id, usuarioId: req.usuarioId }
     });
 
     if (!categoria) {
@@ -168,7 +169,7 @@ export const excluir = async (req, res) => {
 
     // Regra de integridade: checar se existem movimentações associadas a esta categoria
     const totalMovimentacoes = await prisma.movimentacao.count({
-      where: { categoriaId: id }
+      where: { categoriaId: id, usuarioId: req.usuarioId }
     });
 
     if (totalMovimentacoes > 0) {
