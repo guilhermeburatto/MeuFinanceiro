@@ -71,26 +71,50 @@
 
 ---
 
-### 🔹 Etapa 9: Autenticação Segura e Multi-usuário
-* **Objetivo:** Permitir que cada usuário tenha sua própria conta e seus dados financeiros isolados.
-* **Arquitetura Definida:**
-  - **Banco de Dados:** Prisma com relacionamentos e chaves estrangeiras (`Usuario` → `Categoria`, `Movimentacao`).
-  - **Senhas:** Hash com `bcryptjs` (ou `Argon2id`).
-  - **Autenticação:** JWT (`jsonwebtoken`).
-  - **Sessão:** Cookie `HttpOnly`, `SameSite` e `Secure` (ativado em produção/HTTPS).
-  - **Proteção e Autorização:** Middleware `authMiddleware` + filtro obrigatório por `usuarioId` em todas as queries.
-  - **Segurança Adicional:** `express-rate-limit` no login, validação de e-mail único e segredos via `.env`.
+### 🎯 Etapa 9: Autenticação Segura e Multi-usuário (DESIGNADA PARA GUILHERME BURATTO)
+**Responsável:** Guilherme Buratto
+* **Objetivo:** Permitir que cada usuário tenha sua própria conta e seus dados financeiros isolados com segurança.
+
+**Instruções de Inicialização para o Guilherme:**
+1. Atualizar o repositório local antes de iniciar qualquer alteração:
+   ```bash
+   git pull origin main
+   ```
+2. Subir o container Docker (`docker compose up -d`) e confirmar que backend (`cd backend && npm run dev`) e frontend (`cd frontend && npm run dev`) estão funcionando com o Modo Escuro e o Seletor de Mês/Ano recém-implementados pelo Jeff.
+3. Instalar as novas dependências de segurança no `backend/`:
+   ```bash
+   cd backend
+   npm install bcryptjs jsonwebtoken cookie-parser express-rate-limit
+   ```
+
+**Arquitetura Definida (Obrigatória):**
+* **Banco de Dados:** Prisma com relacionamentos e chaves estrangeiras (`Usuario` → `Categoria`, `Movimentacao`).
+* **Senhas:** Hash seguro com `bcryptjs` (nunca armazenar ou retornar senha em texto puro).
+* **Autenticação:** JWT (`jsonwebtoken`).
+* **Sessão:** Cookie `HttpOnly`, `SameSite: 'lax'` e `Secure: process.env.NODE_ENV === 'production'` (para funcionar em `http://localhost` no dev e exigir HTTPS em produção).
+* **Proteção e Autorização:** Middleware `authMiddleware` + filtro obrigatório por `req.usuarioId` em todas as operações.
+* **Segurança Adicional:** `express-rate-limit` no login, validação de e-mail único (`@unique`) e segredos (`JWT_SECRET`, `FRONTEND_URL`) via `.env`.
+
+**Escopo Dividido em Partes Concretas:**
 * **Parte 9.1 — Modelagem de Usuário e Migração:**
-  - Criar `model Usuario` no `schema.prisma`, adicionar `usuarioId` em `Categoria` e `Movimentacao`, e atualizar `.env.example` (`JWT_SECRET`, `FRONTEND_URL`).
+  - Criar `model Usuario` (`id`, `nome`, `email` único, `senhaHash`, `criadoEm`) em `backend/prisma/schema.prisma`.
+  - Adicionar `usuarioId` (FK) em `Categoria` e `Movimentacao` (caso já existam dados locais de teste, executar `npx prisma migrate reset` ou migração limpa + atualizar `seed.js` com um usuário demo).
+  - Atualizar `backend/.env.example` e `backend/.env` com `JWT_SECRET` e `FRONTEND_URL=http://localhost:5173`.
   - *Commit sugerido:* `feat: modelar tabela de usuarios e relacionamentos no prisma`
 * **Parte 9.2 — API de Autenticação (Cadastro, Login, Logout, Me):**
-  - Implementar `authController.js`, `authRoutes.js`, `authMiddleware.js`, `cookie-parser`, `express-rate-limit` e criação automática das 12 categorias padrão ao cadastrar novo usuário.
+  - Configurar `cookie-parser` e CORS com `credentials: true` e `origin: process.env.FRONTEND_URL || 'http://localhost:5173'` em `backend/src/server.js`.
+  - Criar `backend/src/middlewares/authMiddleware.js` lendo `req.cookies.token`, validando o JWT e injetando `req.usuarioId`.
+  - Criar `backend/src/controllers/authController.js` e `backend/src/routes/authRoutes.js` (`/api/auth/cadastro`, `/api/auth/login` com `express-rate-limit`, `/api/auth/logout`, `/api/auth/me`).
+  - No cadastro, provisionar automaticamente as 12 categorias padrão para o novo usuário dentro de uma transação Prisma.
   - *Commit sugerido:* `feat: implementar autenticacao jwt com cookies httponly e rate limiting`
 * **Parte 9.3 — Isolamento Multi-usuário nos Controllers:**
-  - Atualizar `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `req.usuarioId` em todas as operações.
+  - Aplicar `authMiddleware` nas rotas `/api/categorias`, `/api/movimentacoes` e `/api/dashboard`.
+  - Atualizar `categoriaController.js`, `movimentacaoController.js` e `dashboardController.js` para filtrar e validar `usuarioId: req.usuarioId` em todas as operações (`GET`, `POST`, `PUT`, `DELETE`), impedindo acesso cruzado entre usuários (IDOR).
   - *Commit sugerido:* `feat: isolar categorias, movimentacoes e dashboard por usuario`
 * **Parte 9.4 — Telas de Login, Cadastro e Sessão no Frontend:**
-  - Configurar `credentials: 'include'` no `api.js` (e `credentials: true` no CORS do backend), criar `AuthContext`, páginas de Login/Cadastro e botão de Sair no header.
+  - Adicionar `credentials: 'include'` no `fetch` em `frontend/src/services/api.js` e criar `authService` (`login`, `cadastro`, `logout`, `me`).
+  - Criar `frontend/src/contexts/AuthContext.jsx` e as telas `LoginPage.jsx` / `CadastroPage.jsx` (já compatíveis com o Modo Escuro via variáveis CSS).
+  - Exibir nome do usuário logado e botão **Sair** no `Header.jsx`, redirecionando automaticamente para o Login se a sessão expirar (`401`).
   - *Commit sugerido:* `feat: criar telas de login, cadastro e gerenciamento de sessao`
 
 ---

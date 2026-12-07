@@ -242,6 +242,31 @@ Acredito que esse botão pode ocupar o seguinte espaço no site, dito isso, vamo
 ### 8.4. Decisões de Engenharia
 * **Posicionamento no Cabeçalho Esquerdo (`.header-left`):** Atende à preferência visual definida pelo usuário, mantendo o botão sempre acessível sem competir com o badge de status do backend nem com as abas de navegação.
 
+---
+
+## 9. Transição de Responsabilidade - Planejamento da Etapa 9 para Guilherme Buratto
+
+* **Data:** 07/12/2026
+* **Etapa:** Planejamento e Designação da Etapa 9 (Guilherme Buratto)
+
+### 9.1. Problema / Requisito Trabalhado
+Com a conclusão das Etapas 7 (modularização, modal de confirmação e seletor de mês/ano no Dashboard) e 8 (Modo Escuro completo e persistente) por Jeferson (Jeff), formalizou-se a transição da próxima etapa (**Etapa 9: Autenticação Segura e Multi-usuário**) para continuidade por **Guilherme Buratto**.
+
+### 9.2. Texto Exato dos Prompts Utilizados
+```text
+Perfeito, agora informe da documentação oq o Guilherme deve fazer na parte 9 (Ele dara continuidade nessa parte)
+```
+
+### 9.3. Refinamentos e Ações Executadas
+1. **Detalhamento Técnico da Etapa 9 no `PLANO_DE_DESENVOLVIMENTO_PARTE_2.md`:**
+   - Inclusão dos comandos de sincronização (`git pull origin main`) e instalação das dependências (`bcryptjs`, `jsonwebtoken`, `cookie-parser`, `express-rate-limit`).
+   - Especificação detalhada das **Partes 9.1 a 9.4**, incluindo cuidados com cookies `HttpOnly`/`Secure` em ambiente local, configuração de CORS com `credentials: true`, provisionamento de categorias padrão por usuário no cadastro e proteção contra acesso cruzado (IDOR) via `req.usuarioId`.
+2. **Definição dos Semantic Commits:** Registro do padrão de commit esperado para cada sub-etapa da Etapa 9.
+
+### 9.4. Decisões de Engenharia
+* **Alternância Estruturada em Dupla:** Manter o detalhamento completo no `PLANO_DE_DESENVOLVIMENTO_PARTE_2.md` permite que o Guilherme retome o projeto exatamente do commit `94232a7` com total clareza sobre os requisitos de segurança e compatibilidade com o frontend já modularizado.
+
+
 
 
 
