@@ -2230,3 +2230,269 @@ select,
     padding: 0.45rem;
   }
 }
+
+/* ==========================================================================
+   ETAPA 10.3: INTERFACE DE CARTÕES DE CRÉDITO, LIMITES E FATURAS
+   ========================================================================== */
+
+.cartoes-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.credit-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.15rem;
+}
+
+.credit-card-item {
+  background-color: var(--bg-card);
+  border: 2px solid var(--border-color);
+  border-top: 4px solid var(--card-accent, var(--primary));
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.credit-card-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.credit-card-item.selected {
+  border-color: var(--card-accent, var(--primary));
+  box-shadow: var(--shadow-md);
+}
+
+.credit-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.credit-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.credit-card-badge-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.credit-card-title h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.credit-card-dates {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.credit-card-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.credit-card-limit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.limit-available {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.credit-card-progress {
+  height: 8px;
+}
+
+.limit-bar-safe {
+  background-color: var(--primary);
+}
+
+.limit-bar-warning {
+  background-color: var(--warning);
+}
+
+.limit-bar-danger {
+  background-color: var(--danger);
+}
+
+.credit-card-limit-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fatura-panel-header {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.fatura-summary-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.fatura-summary-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  display: block;
+}
+
+.fatura-summary-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+}
+
+.fatura-summary-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fatura-summary-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.fatura-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.fatura-status-badge.paid {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.fatura-status-badge.open {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+}
+
+.fatura-status-badge.empty {
+  background-color: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.fatura-action-btn {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.parcela-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.compra-parcela-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-light);
+  color: var(--primary-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.compra-parcela-preview small {
+  font-weight: 500;
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+  .cartoes-header-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cartoes-header-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .credit-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fatura-summary-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fatura-summary-right {
+    align-items: stretch;
+  }
+
+  .fatura-status-badge {
+    justify-content: center;
+  }
+
+  .fatura-action-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

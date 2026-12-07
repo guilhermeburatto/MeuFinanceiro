@@ -125,7 +125,7 @@
 
 ---
 
-### 🔄 Etapa 10: Controle de Cartão de Crédito (EM ANDAMENTO - GUILHERME BURATTO)
+### ✅ Etapa 10: Controle de Cartão de Crédito (CONCLUÍDA POR GUILHERME BURATTO)
 * **Objetivo:** Gerenciar cartões, limites, compras parceladas e faturas mensais sem misturar com o saldo em conta.
 * **✅ Parte 10.1 — Modelagem de Cartões e Compras Parceladas (CONCLUÍDA):**
   - Modelagem no `backend/prisma/schema.prisma` com 4 novas tabelas isoladas por `usuarioId`:
@@ -145,9 +145,13 @@
   - Atualização da trava referencial em `categoriaController.js` impedindo exclusão de categorias vinculadas a compras no cartão (`HTTP 400`).
   - Bateria automatizada de 10 blocos de testes validada (fechamento, centavos, limite, saldo, pagamento/estorno, trava referencial e IDOR).
   - *Commit:* `feat: implementar api rest de cartoes de credito e faturas`
-* **Parte 10.3 — Interface de Cartões e Faturas no Frontend:**
-  - Nova aba **Cartões** exibindo limite total/usado/disponível, fatura do mês, histórico de compras parceladas e modal de lançamento no cartão.
-  - *Commit sugerido:* `feat: implementar aba e modais de controle de cartao de credito`
+* **✅ Parte 10.3 — Interface de Cartões e Faturas no Frontend (CONCLUÍDA):**
+  - Adição do `cartaoService` em `frontend/src/services/api.js` e da nova aba **Cartões** em `frontend/src/components/NavTabs.jsx`.
+  - Criação de `CartaoModal.jsx` (cadastro/edição de cartões com limite, dia de fechamento/vencimento e paleta de cores), `CompraCartaoModal.jsx` (lançamento à vista/parcelado em até 48x com prévia em tempo real da parcela e filtro automático de categorias `DESPESA`) e `CartoesPage.jsx`.
+  - Grade de cartões com barra de uso de limite dinâmica (verde / âmbar ≥ 75% / vermelho ≥ 90%), seletor de fatura `< Mês Ano >`, lista de parcelas da fatura, botões **Pagar Fatura** / **Estornar Pagamento** sincronizados com Dashboard e Movimentações via `ConfirmModal`, e histórico de compras com exclusão segura.
+  - Suporte completo ao Modo Escuro e layout responsivo mobile em `frontend/src/index.css`.
+  - Build validado via `npm run build` (2.446 módulos transformados em 522ms, 0 erros).
+  - *Commit:* `feat: implementar aba e modais de controle de cartao de credito`
 
 ---
 

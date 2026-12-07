@@ -205,10 +205,76 @@ export const movimentacaoService = {
   },
 };
 
+// 6. Gestão de Cartões de Crédito, Compras Parceladas e Faturas
+export const cartaoService = {
+  async listar() {
+    return request('/cartoes');
+  },
+
+  async criar(dados) {
+    return request('/cartoes', {
+      method: 'POST',
+      body: JSON.stringify(dados),
+    });
+  },
+
+  async atualizar(id, dados) {
+    return request(`/cartoes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(dados),
+    });
+  },
+
+  async excluir(id) {
+    return request(`/cartoes/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async listarCompras(cartaoId) {
+    return request(`/cartoes/${cartaoId}/compras`);
+  },
+
+  async criarCompra(cartaoId, dados) {
+    return request(`/cartoes/${cartaoId}/compras`, {
+      method: 'POST',
+      body: JSON.stringify(dados),
+    });
+  },
+
+  async excluirCompra(compraId) {
+    return request(`/cartoes/compras/${compraId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async obterFatura(cartaoId, { mes, ano }) {
+    const query = new URLSearchParams();
+    if (mes) query.append('mes', String(mes));
+    if (ano) query.append('ano', String(ano));
+    return request(`/cartoes/${cartaoId}/fatura?${query.toString()}`);
+  },
+
+  async pagarFatura(cartaoId, dados) {
+    return request(`/cartoes/${cartaoId}/fatura/pagar`, {
+      method: 'POST',
+      body: JSON.stringify(dados),
+    });
+  },
+
+  async estornarFatura(cartaoId, dados) {
+    return request(`/cartoes/${cartaoId}/fatura/estornar`, {
+      method: 'POST',
+      body: JSON.stringify(dados),
+    });
+  },
+};
+
 export default {
   obterStatus,
   auth: authService,
   dashboard: dashboardService,
   categorias: categoriaService,
   movimentacoes: movimentacaoService,
+  cartoes: cartaoService,
 };

@@ -1,25 +1,35 @@
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 
 /**
- * Modal de confirmação reutilizável para ações destrutivas (ex: exclusão).
+ * Modal de confirmação reutilizável para ações destrutivas (exclusão/estorno)
+ * ou ações críticas de confirmação (ex: pagamento de fatura).
  */
 export default function ConfirmModal({
   aberto,
   titulo = 'Confirmar ação',
   mensagem,
   textoConfirmar = 'Confirmar',
+  textoProcessando,
+  variante = 'danger', // 'danger' | 'primary'
   onConfirm,
   onCancel,
   processando = false,
 }) {
   if (!aberto) return null;
 
+  const isPrimary = variante === 'primary';
+  const labelProcessando = textoProcessando || (isPrimary ? 'Processando...' : 'Excluindo...');
+
   return (
     <div className="modal-overlay">
       <div className="modal-container" style={{ maxWidth: '420px' }}>
         <div className="modal-header">
           <h3>
-            <AlertTriangle size={20} color="var(--danger)" />
+            {isPrimary ? (
+              <CheckCircle2 size={20} color="var(--primary)" />
+            ) : (
+              <AlertTriangle size={20} color="var(--danger)" />
+            )}
             {titulo}
           </h3>
           <button
@@ -50,11 +60,11 @@ export default function ConfirmModal({
           </button>
           <button
             type="button"
-            className="btn-danger"
+            className={isPrimary ? 'btn-primary' : 'btn-danger'}
             onClick={onConfirm}
             disabled={processando}
           >
-            {processando ? 'Excluindo...' : textoConfirmar}
+            {processando ? labelProcessando : textoConfirmar}
           </button>
         </div>
       </div>

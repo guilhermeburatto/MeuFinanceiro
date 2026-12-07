@@ -495,3 +495,39 @@ podemos sim
 * **Cálculo de Parcelas em Centavos Inteiros (`Math.round(valor * 100)`):** Evita diferenças de centavos causadas por dízimas em ponto flutuante (ex: `100 / 3 = 33.3333...`), alocando o resto da divisão na 1ª parcela para que a soma das parcelas corresponda exatamente ao valor total da compra.
 * **Parse Seguro de Data (`YYYY-MM-DD` em UTC):** Extrair `ano`, `mes` e `dia` diretamente da string ISO evita que fusos horários negativos (UTC-3) desloquem o dia da compra para o dia anterior e alterem incorretamente o mês da fatura perto do dia de fechamento.
 * **Suporte a Estorno de Fatura (`/fatura/estornar`):** Permite desfazer um pagamento acidental de forma atômica, removendo a movimentação correspondente e reabrindo as parcelas sem exigir edição manual no banco.
+
+---
+
+## 16. Etapa 10 - Parte 10.3: Interface de Cartões de Crédito, Faturas e Compras Parceladas no Frontend
+
+* **Data:** 07/12/2026
+* **Etapa:** Etapa 10 - Parte 10.3 (Executada por Guilherme Buratto)
+
+### 16.1. Problema / Requisito Trabalhado
+Construir a interface completa de gerenciamento de cartões de crédito no frontend React, integrada à API `/api/cartoes`, compatível com Modo Claro/Escuro e dispositivos móveis, permitindo cadastrar cartões, visualizar limite usado/disponível, lançar compras à vista ou parceladas e consultar, pagar ou estornar faturas mensais com sincronização imediata com o Dashboard e o extrato de movimentações.
+
+### 16.2. Texto Exato dos Prompts Utilizados
+```text
+sim
+```
+*(Autorização do estudante para implementar a Parte 10.3 e concluir a Etapa 10)*
+
+### 16.3. Refinamentos e Ações Executadas
+1. **Camada de Serviços (`frontend/src/services/api.js`) e Navegação (`NavTabs.jsx`):**
+   - Adição do `cartaoService` cobrindo CRUD de cartões, compras (`listarCompras`, `criarCompra`, `excluirCompra`) e faturas (`obterFatura`, `pagarFatura`, `estornarFatura`).
+   - Inclusão da aba **Cartões** com ícone `CreditCard` e contador dinâmico em `NavTabs.jsx`.
+2. **Modais e Página Dedicada (`CartaoModal.jsx`, `CompraCartaoModal.jsx`, `CartoesPage.jsx`):**
+   - `CartaoModal.jsx`: cadastro e edição de cartão com limite total, dia de fechamento, dia de vencimento e seletor de cor (sem fechamento acidental por clique no backdrop).
+   - `CompraCartaoModal.jsx`: registro de compra à vista ou em até 48 parcelas, com prévia automática do valor por parcela, lembrete do dia de fechamento do cartão selecionado e filtro restrito a categorias do tipo `DESPESA`.
+   - `CartoesPage.jsx`: grade interativa de cartões com barra de progresso semântica de limite (verde, âmbar ≥ 75%, vermelho ≥ 90%), painel da fatura mensal com seletor `< Mês Ano >`, badges de status (`Paga`, `Em Aberto`, `Sem Lançamentos`), ações **Pagar Fatura** / **Estornar Pagamento** e painel de histórico de compras registradas.
+3. **Evolução do `ConfirmModal.jsx` e Orquestração no `App.jsx`:**
+   - Adição da prop opcional `variante` (`'danger' | 'primary'`) e `textoProcessando` no `ConfirmModal.jsx` para confirmações positivas (como pagar fatura) mantendo retrocompatibilidade.
+   - Ao registrar uma nova compra, a interface posiciona automaticamente o seletor de fatura no mês da 1ª parcela gerada para feedback visual imediato.
+   - Ao pagar ou estornar fatura, `carregarDados()` e `carregarDetalhesCartao()` são disparados em paralelo, mantendo Dashboard, Movimentações e Cartões 100% sincronizados.
+4. **Estilização Responsiva e Modo Escuro (`frontend/src/index.css`) + Build:**
+   - Adição dos estilos `.credit-cards-grid`, `.credit-card-item`, `.fatura-summary-box`, `.fatura-status-badge`, `.parcela-pill`, `.compra-parcela-preview` e media queries para `max-width: 640px`.
+   - Build validado via `npm run build` (2.446 módulos transformados em 522ms, 0 erros).
+
+### 16.4. Decisões de Engenharia
+* **Feedback Imediato no Ciclo da 1ª Parcela:** Como uma compra feita após o dia de fechamento cai no mês seguinte, mover automaticamente o seletor de fatura para o `mesFatura`/`anoFatura` da 1ª parcela evita confusão do usuário sobre "onde foi parar a compra recém-lançada".
+* **Barra de Limite com Semáforo Visual:** Destacar em âmbar a partir de 75% e vermelho a partir de 90% oferece leitura intuitiva imediata da saúde do limite de crédito.

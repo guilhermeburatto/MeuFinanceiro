@@ -1,4 +1,4 @@
-import { LayoutDashboard, ArrowLeftRight, Tags } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, CreditCard, Tags } from 'lucide-react';
 
 /**
  * Barra de navegação por abas principais da aplicação.
@@ -7,6 +7,7 @@ export default function NavTabs({
   activeTab,
   onChangeTab,
   totalMovimentacoes,
+  totalCartoes,
   totalCategorias,
 }) {
   return (
@@ -27,6 +28,14 @@ export default function NavTabs({
         >
           <ArrowLeftRight size={18} />
           Movimentações ({totalMovimentacoes})
+        </button>
+        <button
+          type="button"
+          className={`nav-tab-btn ${activeTab === 'cartoes' ? 'active' : ''}`}
+          onClick={() => onChangeTab('cartoes')}
+        >
+          <CreditCard size={18} />
+          Cartões ({totalCartoes})
         </button>
         <button
           type="button"

@@ -1,15 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AlertCircle, Wallet } from 'lucide-react';
-import { obterStatus, dashboardService, categoriaService, movimentacaoService } from './services/api';
-import { formatarMoeda, obterIntervaloMes } from './utils/formatters';
+import {
+  obterStatus,
+  dashboardService,
+  categoriaService,
+  movimentacaoService,
+  cartaoService,
+} from './services/api';
+import { formatarMoeda, obterIntervaloMes, formatarMesAno } from './utils/formatters';
 import { useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import NavTabs from './components/NavTabs';
 import CategoriaModal from './components/CategoriaModal';
 import MovimentacaoModal from './components/MovimentacaoModal';
+import CartaoModal from './components/CartaoModal';
+import CompraCartaoModal from './components/CompraCartaoModal';
 import ConfirmModal from './components/ConfirmModal';
 import DashboardPage from './pages/DashboardPage';
 import MovimentacoesPage from './pages/MovimentacoesPage';
+import CartoesPage from './pages/CartoesPage';
 import CategoriasPage from './pages/CategoriasPage';
 import LoginPage from './pages/LoginPage';
 import CadastroPage from './pages/CadastroPage';
@@ -22,6 +31,16 @@ const RESUMO_INICIAL = {
   despesasPorCategoria: [],
   receitasPorCategoria: [],
   movimentacoesRecentes: [],
+};
+
+const CONFIRMACAO_INICIAL = {
+  aberto: false,
+  titulo: '',
+  mensagem: '',
+  textoConfirmar: 'Excluir',
+  textoProcessando: 'Excluindo...',
+  variante: 'danger',
+  onConfirm: null,
 };
 
 function App() {
@@ -37,6 +56,46 @@ function App() {
   const [resumo, setResumo] = useState(RESUMO_INICIAL);
   const [categorias, setCategorias] = useState([]);
   const [movimentacoes, setMovimentacoes] = useState([]);
+  const [cartoes, setCartoes] = useState([]);
+
+  // Estados da aba Cartões de Crédito (Etapa 10.3)
+  const [cartaoSelecionadoId, setCartaoSelecionadoId] = useState(null);
+  const [periodoFatura, setPeriodoFatura] = useState(() => {
+    const hoje = new Date();
+    return {
+      mes: hoje.getMonth() + 1, // 1..12
+      ano: hoje.getFullYear(),
+    };
+  });
+  const [faturaAtual, setFaturaAtual] = useState(null);
+  const [comprasCartao, setComprasCartao] = useState([]);
+  const [carregandoDetalhesCartao, setCarregandoDetalhesCartao] = useState(false);
+  const [processandoFatura, setProcessandoFatura] = useState(false);
+
+  // Estados dos modais de Cartão e Compra
+  const [modalCartaoAberto, setModalCartaoAberto] = useState(false);
+  const [cartaoEmEdicao, setCartaoEmEdicao] = useState(null);
+  const [formCartao, setFormCartao] = useState({
+    nome: '',
+    limite: '',
+    diaFechamento: '5',
+    diaVencimento: '12',
+    cor: '#805AD5',
+  });
+  const [salvandoCartao, setSalvandoCartao] = useState(false);
+  const [erroModalCartao, setErroModalCartao] = useState(null);
+
+  const [modalCompraAberto, setModalCompraAberto] = useState(false);
+  const [formCompra, setFormCompra] = useState({
+    cartaoId: '',
+    descricao: '',
+    valorTotal: '',
+    totalParcelas: '1',
+    dataCompra: new Date().toISOString().split('T')[0],
+    categoriaId: '',
+  });
+  const [salvandoCompra, setSalvandoCompra] = useState(false);
+  const [erroModalCompra, setErroModalCompra] = useState(null);
 
   // Estados de Feedback (Alertas na interface)
   const [feedbackMensagem, setFeedbackMensagem] = useState(null);
@@ -44,12 +103,7 @@ function App() {
   const [erroModalMovimentacao, setErroModalMovimentacao] = useState(null);
 
   // Estado do Modal de Confirmação
-  const [confirmacaoModal, setConfirmacaoModal] = useState({
-    aberto: false,
-    titulo: '',
-    mensagem: '',
-    onConfirm: null,
-  });
+  const [confirmacaoModal, setConfirmacaoModal] = useState(CONFIRMACAO_INICIAL);
   const [executandoConfirmacao, setExecutandoConfirmacao] = useState(false);
 
   // Estados de Gerenciamento de Categorias
@@ -155,9 +209,37 @@ function App() {
     if (tipo === 'success') {
       setTimeout(() => {
         setFeedbackMensagem((atual) => (atual?.texto === texto ? null : atual));
-      }, 4000);
+      }, 4500);
     }
   };
+
+  // Carrega detalhes da fatura e histórico de compras do cartão selecionado
+  const carregarDetalhesCartao = useCallback(
+    async (cartaoIdAlvo, periodoAlvo) => {
+      if (!usuario || !cartaoIdAlvo) {
+        setFaturaAtual(null);
+        setComprasCartao([]);
+        return;
+      }
+
+      setCarregandoDetalhesCartao(true);
+      try {
+        const [faturaRes, comprasRes] = await Promise.all([
+          cartaoService.obterFatura(cartaoIdAlvo, periodoAlvo),
+          cartaoService.listarCompras(cartaoIdAlvo),
+        ]);
+        setFaturaAtual(faturaRes || null);
+        setComprasCartao(comprasRes || []);
+      } catch (err) {
+        if (err.status !== 401) {
+          console.warn('Erro ao carregar detalhes do cartão:', err.message);
+        }
+      } finally {
+        setCarregandoDetalhesCartao(false);
+      }
+    },
+    [usuario]
+  );
 
   // Carrega e verifica o status da API e os dados do usuário autenticado
   const carregarDados = async () => {
@@ -184,13 +266,22 @@ function App() {
         });
       }
 
-      // 3. Carrega categorias
-      const categoriasRes = await categoriaService.listar();
-      setCategorias(categoriasRes || []);
+      // 3. Carrega categorias, movimentações e cartões em paralelo
+      const [categoriasRes, movimentacoesRes, cartoesRes] = await Promise.all([
+        categoriaService.listar(),
+        movimentacaoService.listar(),
+        cartaoService.listar(),
+      ]);
 
-      // 4. Carrega movimentações
-      const movimentacoesRes = await movimentacaoService.listar();
+      setCategorias(categoriasRes || []);
       setMovimentacoes(movimentacoesRes || []);
+      const listaCartoes = cartoesRes || [];
+      setCartoes(listaCartoes);
+
+      setCartaoSelecionadoId((atual) => {
+        if (atual && listaCartoes.some((c) => c.id === atual)) return atual;
+        return listaCartoes.length > 0 ? listaCartoes[0].id : null;
+      });
     } catch (err) {
       if (err.status === 401) {
         return;
@@ -209,10 +300,16 @@ function App() {
       setResumo(RESUMO_INICIAL);
       setCategorias([]);
       setMovimentacoes([]);
+      setCartoes([]);
+      setCartaoSelecionadoId(null);
+      setFaturaAtual(null);
+      setComprasCartao([]);
       setFeedbackMensagem(null);
       setModalCategoriaAberto(false);
       setModalMovimentacaoAberto(false);
-      setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+      setModalCartaoAberto(false);
+      setModalCompraAberto(false);
+      setConfirmacaoModal(CONFIRMACAO_INICIAL);
       setActiveTab('dashboard');
       setFiltroTipoCategoria('TODOS');
       setFiltroTipoMovimentacao('TODOS');
@@ -224,6 +321,16 @@ function App() {
 
     carregarDados();
   }, [usuario?.id]);
+
+  // Recarrega fatura e histórico sempre que mudar cartão selecionado ou mês/ano da fatura
+  useEffect(() => {
+    if (!usuario || !cartaoSelecionadoId) {
+      setFaturaAtual(null);
+      setComprasCartao([]);
+      return;
+    }
+    carregarDetalhesCartao(cartaoSelecionadoId, periodoFatura);
+  }, [usuario?.id, cartaoSelecionadoId, periodoFatura.mes, periodoFatura.ano, carregarDetalhesCartao]);
 
   const handleLogout = async () => {
     setTelaAuth('login');
@@ -303,7 +410,7 @@ function App() {
 
   const fecharConfirmacaoModal = () => {
     if (executandoConfirmacao) return;
-    setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+    setConfirmacaoModal(CONFIRMACAO_INICIAL);
   };
 
   const handleExcluirCategoria = (cat) => {
@@ -311,6 +418,9 @@ function App() {
       aberto: true,
       titulo: 'Excluir Categoria',
       mensagem: `Deseja realmente excluir a categoria "${cat.nome}"?`,
+      textoConfirmar: 'Excluir',
+      textoProcessando: 'Excluindo...',
+      variante: 'danger',
       onConfirm: async () => {
         setExecutandoConfirmacao(true);
         try {
@@ -322,7 +432,7 @@ function App() {
           exibirFeedback('error', err.message);
         } finally {
           setExecutandoConfirmacao(false);
-          setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
         }
       },
     });
@@ -368,7 +478,6 @@ function App() {
     setErroModalMovimentacao(null);
   };
 
-  // Ao trocar o tipo no modal, ajusta automaticamente a categoria para uma compatível
   const handleTrocarTipoMovimentacao = (novoTipo) => {
     const categoriasCompativeis = categorias.filter((c) => c.tipo === novoTipo);
     const categoriaAtualAindaValida = categoriasCompativeis.some(
@@ -446,6 +555,9 @@ function App() {
       aberto: true,
       titulo: 'Excluir Lançamento',
       mensagem: `Deseja realmente excluir o lançamento "${mov.descricao}" de ${formatarMoeda(mov.valor)}?`,
+      textoConfirmar: 'Excluir',
+      textoProcessando: 'Excluindo...',
+      variante: 'danger',
       onConfirm: async () => {
         setExecutandoConfirmacao(true);
         try {
@@ -457,7 +569,290 @@ function App() {
           exibirFeedback('error', err.message || 'Falha ao excluir lançamento.');
         } finally {
           setExecutandoConfirmacao(false);
-          setConfirmacaoModal({ aberto: false, titulo: '', mensagem: '', onConfirm: null });
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
+        }
+      },
+    });
+  };
+
+  // --- Funções de Ação de Cartões de Crédito (Etapa 10.3) ---
+
+  const abrirModalNovoCartao = () => {
+    setCartaoEmEdicao(null);
+    setErroModalCartao(null);
+    setFormCartao({
+      nome: '',
+      limite: '',
+      diaFechamento: '5',
+      diaVencimento: '12',
+      cor: '#805AD5',
+    });
+    setModalCartaoAberto(true);
+  };
+
+  const abrirModalEditarCartao = (cartao) => {
+    setCartaoEmEdicao(cartao);
+    setErroModalCartao(null);
+    setFormCartao({
+      nome: cartao.nome,
+      limite: String(cartao.limite),
+      diaFechamento: String(cartao.diaFechamento),
+      diaVencimento: String(cartao.diaVencimento),
+      cor: cartao.cor || '#805AD5',
+    });
+    setModalCartaoAberto(true);
+  };
+
+  const fecharModalCartao = () => {
+    setModalCartaoAberto(false);
+    setCartaoEmEdicao(null);
+    setErroModalCartao(null);
+  };
+
+  const handleSalvarCartao = async (e) => {
+    e.preventDefault();
+    setErroModalCartao(null);
+
+    if (!formCartao.nome.trim()) {
+      setErroModalCartao('O nome do cartão é obrigatório.');
+      return;
+    }
+
+    const limiteNum = parseFloat(formCartao.limite);
+    if (isNaN(limiteNum) || limiteNum <= 0) {
+      setErroModalCartao('Informe um limite maior que zero.');
+      return;
+    }
+
+    setSalvandoCartao(true);
+    try {
+      const payload = {
+        nome: formCartao.nome.trim(),
+        limite: limiteNum,
+        diaFechamento: parseInt(formCartao.diaFechamento, 10),
+        diaVencimento: parseInt(formCartao.diaVencimento, 10),
+        cor: formCartao.cor,
+      };
+
+      if (cartaoEmEdicao) {
+        const atualizado = await cartaoService.atualizar(cartaoEmEdicao.id, payload);
+        setCartoes((prev) => prev.map((c) => (c.id === atualizado.id ? atualizado : c)));
+        exibirFeedback('success', `Cartão "${atualizado.nome}" atualizado com sucesso!`);
+      } else {
+        const novo = await cartaoService.criar(payload);
+        setCartoes((prev) => [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome)));
+        setCartaoSelecionadoId(novo.id);
+        exibirFeedback('success', `Cartão "${novo.nome}" cadastrado com sucesso!`);
+      }
+
+      fecharModalCartao();
+    } catch (err) {
+      setErroModalCartao(err.message || 'Falha ao salvar o cartão.');
+    } finally {
+      setSalvandoCartao(false);
+    }
+  };
+
+  const handleExcluirCartao = (cartao) => {
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Excluir Cartão de Crédito',
+      mensagem: `Deseja realmente excluir o cartão "${cartao.nome}"?`,
+      textoConfirmar: 'Excluir',
+      textoProcessando: 'Excluindo...',
+      variante: 'danger',
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        try {
+          await cartaoService.excluir(cartao.id);
+          setCartoes((prev) => {
+            const restantes = prev.filter((c) => c.id !== cartao.id);
+            if (cartaoSelecionadoId === cartao.id) {
+              setCartaoSelecionadoId(restantes.length > 0 ? restantes[0].id : null);
+            }
+            return restantes;
+          });
+          exibirFeedback('success', `Cartão "${cartao.nome}" excluído com sucesso!`);
+        } catch (err) {
+          exibirFeedback('error', err.message || 'Falha ao excluir o cartão.');
+        } finally {
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
+        }
+      },
+    });
+  };
+
+  const abrirModalNovaCompra = () => {
+    setErroModalCompra(null);
+    const primeiraDespesa = categorias.find((c) => c.tipo === 'DESPESA');
+    const idCartaoPadrao = cartaoSelecionadoId || (cartoes[0] ? cartoes[0].id : '');
+    setFormCompra({
+      cartaoId: idCartaoPadrao ? String(idCartaoPadrao) : '',
+      descricao: '',
+      valorTotal: '',
+      totalParcelas: '1',
+      dataCompra: new Date().toISOString().split('T')[0],
+      categoriaId: primeiraDespesa ? String(primeiraDespesa.id) : '',
+    });
+    setModalCompraAberto(true);
+  };
+
+  const fecharModalCompra = () => {
+    setModalCompraAberto(false);
+    setErroModalCompra(null);
+  };
+
+  const handleSalvarCompra = async (e) => {
+    e.preventDefault();
+    setErroModalCompra(null);
+
+    const cartaoIdNum = parseInt(formCompra.cartaoId, 10);
+    if (isNaN(cartaoIdNum)) {
+      setErroModalCompra('Selecione um cartão de crédito.');
+      return;
+    }
+
+    setSalvandoCompra(true);
+    try {
+      const compraCriada = await cartaoService.criarCompra(cartaoIdNum, {
+        descricao: formCompra.descricao.trim(),
+        valorTotal: parseFloat(formCompra.valorTotal),
+        totalParcelas: parseInt(formCompra.totalParcelas, 10),
+        dataCompra: formCompra.dataCompra,
+        categoriaId: parseInt(formCompra.categoriaId, 10),
+      });
+
+      fecharModalCompra();
+      setCartaoSelecionadoId(cartaoIdNum);
+
+      // Posiciona automaticamente na fatura da 1ª parcela recém-criada para feedback imediato
+      const primeiraParcela = compraCriada?.parcelas?.[0];
+      const novoPeriodo = primeiraParcela
+        ? { mes: primeiraParcela.mesFatura, ano: primeiraParcela.anoFatura }
+        : periodoFatura;
+      setPeriodoFatura(novoPeriodo);
+
+      const listaAtualizada = await cartaoService.listar();
+      setCartoes(listaAtualizada || []);
+      await carregarDetalhesCartao(cartaoIdNum, novoPeriodo);
+
+      exibirFeedback(
+        'success',
+        `Compra "${compraCriada.descricao}" registrada (${compraCriada.totalParcelas}x)!`
+      );
+    } catch (err) {
+      setErroModalCompra(err.message || 'Falha ao registrar compra no cartão.');
+    } finally {
+      setSalvandoCompra(false);
+    }
+  };
+
+  const handleExcluirCompra = (compra) => {
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Excluir Compra no Cartão',
+      mensagem: `Deseja excluir "${compra.descricao}" (${formatarMoeda(compra.valorTotal)}) e todas as suas parcelas?`,
+      textoConfirmar: 'Excluir',
+      textoProcessando: 'Excluindo...',
+      variante: 'danger',
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        try {
+          await cartaoService.excluirCompra(compra.id);
+          const listaAtualizada = await cartaoService.listar();
+          setCartoes(listaAtualizada || []);
+          await carregarDetalhesCartao(cartaoSelecionadoId, periodoFatura);
+          exibirFeedback('success', `Compra "${compra.descricao}" excluída e limite restaurado!`);
+        } catch (err) {
+          exibirFeedback('error', err.message || 'Falha ao excluir compra.');
+        } finally {
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
+        }
+      },
+    });
+  };
+
+  const handleMesAnteriorFatura = () => {
+    setPeriodoFatura((prev) => ({
+      mes: prev.mes === 1 ? 12 : prev.mes - 1,
+      ano: prev.mes === 1 ? prev.ano - 1 : prev.ano,
+    }));
+  };
+
+  const handleProximoMesFatura = () => {
+    setPeriodoFatura((prev) => ({
+      mes: prev.mes === 12 ? 1 : prev.mes + 1,
+      ano: prev.mes === 12 ? prev.ano + 1 : prev.ano,
+    }));
+  };
+
+  const handlePagarFatura = () => {
+    if (!cartaoSelecionadoId || !faturaAtual) return;
+    const nomePeriodo = formatarMesAno(periodoFatura.ano, periodoFatura.mes - 1);
+
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Pagar Fatura do Cartão',
+      mensagem: `Confirmar o pagamento da fatura de ${nomePeriodo} no valor de ${formatarMoeda(faturaAtual.totalFatura)}? Uma despesa será lançada na sua conta corrente e o limite será liberado.`,
+      textoConfirmar: 'Confirmar Pagamento',
+      textoProcessando: 'Pagando...',
+      variante: 'primary',
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        setProcessandoFatura(true);
+        try {
+          const res = await cartaoService.pagarFatura(cartaoSelecionadoId, {
+            mes: periodoFatura.mes,
+            ano: periodoFatura.ano,
+          });
+          exibirFeedback('success', res.mensagem || 'Fatura paga com sucesso!');
+          await Promise.all([
+            carregarDados(),
+            carregarDetalhesCartao(cartaoSelecionadoId, periodoFatura),
+          ]);
+        } catch (err) {
+          exibirFeedback('error', err.message || 'Falha ao pagar fatura.');
+        } finally {
+          setProcessandoFatura(false);
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
+        }
+      },
+    });
+  };
+
+  const handleEstornarFatura = () => {
+    if (!cartaoSelecionadoId || !faturaAtual) return;
+    const nomePeriodo = formatarMesAno(periodoFatura.ano, periodoFatura.mes - 1);
+
+    setConfirmacaoModal({
+      aberto: true,
+      titulo: 'Estornar Pagamento da Fatura',
+      mensagem: `Deseja estornar o pagamento da fatura de ${nomePeriodo}? A despesa lançada na conta corrente será removida e as parcelas voltarão para "Em Aberto".`,
+      textoConfirmar: 'Estornar',
+      textoProcessando: 'Estornando...',
+      variante: 'danger',
+      onConfirm: async () => {
+        setExecutandoConfirmacao(true);
+        setProcessandoFatura(true);
+        try {
+          const res = await cartaoService.estornarFatura(cartaoSelecionadoId, {
+            mes: periodoFatura.mes,
+            ano: periodoFatura.ano,
+          });
+          exibirFeedback('success', res.mensagem || 'Pagamento estornado com sucesso!');
+          await Promise.all([
+            carregarDados(),
+            carregarDetalhesCartao(cartaoSelecionadoId, periodoFatura),
+          ]);
+        } catch (err) {
+          exibirFeedback('error', err.message || 'Falha ao estornar fatura.');
+        } finally {
+          setProcessandoFatura(false);
+          setExecutandoConfirmacao(false);
+          setConfirmacaoModal(CONFIRMACAO_INICIAL);
         }
       },
     });
@@ -508,6 +903,8 @@ function App() {
     (c) => c.tipo === formMovimentacao.tipo
   );
 
+  const categoriasDespesa = categorias.filter((c) => c.tipo === 'DESPESA');
+
   // Tela inicial enquanto verifica cookie de sessão
   if (carregandoSessao) {
     return (
@@ -543,6 +940,7 @@ function App() {
         activeTab={activeTab}
         onChangeTab={setActiveTab}
         totalMovimentacoes={movimentacoes.length}
+        totalCartoes={cartoes.length}
         totalCategorias={categorias.length}
       />
 
@@ -604,7 +1002,32 @@ function App() {
           />
         )}
 
-        {/* ABA 3: CATEGORIAS */}
+        {/* ABA 3: CARTÕES DE CRÉDITO */}
+        {activeTab === 'cartoes' && (
+          <CartoesPage
+            cartoes={cartoes}
+            cartaoSelecionadoId={cartaoSelecionadoId}
+            onSelecionarCartao={setCartaoSelecionadoId}
+            periodoFatura={periodoFatura}
+            onMesAnteriorFatura={handleMesAnteriorFatura}
+            onProximoMesFatura={handleProximoMesFatura}
+            faturaAtual={faturaAtual}
+            comprasCartao={comprasCartao}
+            carregandoDetalhes={carregandoDetalhesCartao}
+            processandoFatura={processandoFatura}
+            onNovoCartao={abrirModalNovoCartao}
+            onEditarCartao={abrirModalEditarCartao}
+            onExcluirCartao={handleExcluirCartao}
+            onNovaCompra={abrirModalNovaCompra}
+            onExcluirCompra={handleExcluirCompra}
+            onPagarFatura={handlePagarFatura}
+            onEstornarFatura={handleEstornarFatura}
+            feedbackMensagem={feedbackMensagem}
+            onFecharFeedback={() => setFeedbackMensagem(null)}
+          />
+        )}
+
+        {/* ABA 4: CATEGORIAS */}
         {activeTab === 'categorias' && (
           <CategoriasPage
             categorias={categorias}
@@ -647,11 +1070,38 @@ function App() {
         onLimparErro={() => setErroModalMovimentacao(null)}
       />
 
+      <CartaoModal
+        aberto={modalCartaoAberto}
+        cartaoEmEdicao={cartaoEmEdicao}
+        formCartao={formCartao}
+        onChangeForm={setFormCartao}
+        onClose={fecharModalCartao}
+        onSubmit={handleSalvarCartao}
+        salvando={salvandoCartao}
+        erroModal={erroModalCartao}
+        onLimparErro={() => setErroModalCartao(null)}
+      />
+
+      <CompraCartaoModal
+        aberto={modalCompraAberto}
+        cartoes={cartoes}
+        categoriasDespesa={categoriasDespesa}
+        formCompra={formCompra}
+        onChangeForm={setFormCompra}
+        onClose={fecharModalCompra}
+        onSubmit={handleSalvarCompra}
+        salvando={salvandoCompra}
+        erroModal={erroModalCompra}
+        onLimparErro={() => setErroModalCompra(null)}
+      />
+
       <ConfirmModal
         aberto={confirmacaoModal.aberto}
         titulo={confirmacaoModal.titulo}
         mensagem={confirmacaoModal.mensagem}
-        textoConfirmar="Excluir"
+        textoConfirmar={confirmacaoModal.textoConfirmar}
+        textoProcessando={confirmacaoModal.textoProcessando}
+        variante={confirmacaoModal.variante}
         onConfirm={confirmacaoModal.onConfirm}
         onCancel={fecharConfirmacaoModal}
         processando={executandoConfirmacao}
